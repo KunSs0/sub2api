@@ -177,6 +177,7 @@ export default {
     profile: 'Profile',
     users: 'Users',
     groups: 'Groups',
+    subServices: 'Sub Services',
     channels: 'Channels',
     availableChannels: 'Available Channels',
     modelPlaza: 'Model Plaza',

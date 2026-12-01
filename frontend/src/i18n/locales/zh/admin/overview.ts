@@ -842,6 +842,45 @@ export default {
       }
     },
 
+    // Sub Services
+    subServices: {
+      title: '子服务',
+      description: '管理预置子服务（如 photnt）：指定分组后，其用户登录即可自动开通 Key。',
+      create: '新增子服务',
+      edit: '编辑子服务',
+      serviceId: '服务 ID',
+      serviceIdPlaceholder: '例如 photnt',
+      serviceIdHint: '小写字母、数字、下划线或短横线，创建后不可修改',
+      serviceIdRequired: '请填写服务 ID',
+      displayName: '显示名称',
+      group: '指定分组',
+      groupPlaceholder: '未指定（不开通）',
+      groupHint: '该子服务的用户登录时会自动创建绑定此分组的 Key',
+      keyName: 'Key 名称',
+      keyNameHint: '作为归属标识，同一用户下唯一',
+      sortOrder: '排序',
+      enabled: '启用',
+      noGroup: '未指定分组',
+      viewKeys: '查看 Key',
+      hideKeys: '收起 Key',
+      empty: '还没有配置任何子服务',
+      keysTitle: '「{id}」的 Key',
+      user: '用户',
+      key: 'Key',
+      status: '状态',
+      createdAt: '创建时间',
+      noKeys: '该子服务还没有开通任何 Key',
+      total: '共 {total} 条',
+      allStatus: '全部状态',
+      prevPage: '上一页',
+      nextPage: '下一页',
+      migrateTitle: '批量迁移分组',
+      migrateHint: '把该子服务的全部 Key 迁移到新的指定分组，立即生效。',
+      migrateAction: '开始迁移',
+      migrateConfirm: '将把该服务的 {count} 个 Key 迁移到新分组，是否继续？',
+      deleteConfirm: '确定删除子服务「{id}」？已开通的 Key 不受影响。'
+    },
+
     // Groups Management
     groups: {
       title: '分组管理',

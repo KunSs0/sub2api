@@ -845,6 +845,45 @@ export default {
       }
     },
 
+    // Sub Services
+    subServices: {
+      title: 'Sub Services',
+      description: 'Manage built-in services (e.g. photnt). Once a group is designated, their users get a key automatically on login.',
+      create: 'New Sub Service',
+      edit: 'Edit Sub Service',
+      serviceId: 'Service ID',
+      serviceIdPlaceholder: 'e.g. photnt',
+      serviceIdHint: 'Lowercase letters, digits, underscore or hyphen; cannot be changed later',
+      serviceIdRequired: 'Service ID is required',
+      displayName: 'Display Name',
+      group: 'Designated Group',
+      groupPlaceholder: 'Not assigned (disabled)',
+      groupHint: 'Users of this service get a key bound to this group on login',
+      keyName: 'Key Name',
+      keyNameHint: 'Used as the ownership marker; unique per user',
+      sortOrder: 'Sort Order',
+      enabled: 'Enabled',
+      noGroup: 'No group assigned',
+      viewKeys: 'View Keys',
+      hideKeys: 'Hide Keys',
+      empty: 'No sub services configured yet',
+      keysTitle: 'Keys of "{id}"',
+      user: 'User',
+      key: 'Key',
+      status: 'Status',
+      createdAt: 'Created At',
+      noKeys: 'No keys provisioned for this service yet',
+      total: '{total} total',
+      allStatus: 'All statuses',
+      prevPage: 'Previous',
+      nextPage: 'Next',
+      migrateTitle: 'Bulk Migrate Group',
+      migrateHint: 'Move every key of this service to the newly designated group. Takes effect immediately.',
+      migrateAction: 'Migrate',
+      migrateConfirm: 'Migrate {count} keys of this service to the new group?',
+      deleteConfirm: 'Delete sub service "{id}"? Existing keys are not affected.'
+    },
+
     // Groups
     groups: {
       title: 'Group Management',

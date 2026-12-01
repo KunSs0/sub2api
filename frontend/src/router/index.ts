@@ -486,6 +486,18 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/admin/sub-services',
+    name: 'AdminSubServices',
+    component: () => import('@/views/admin/SubServicesView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: true,
+      title: 'Sub Services',
+      titleKey: 'admin.subServices.title',
+      descriptionKey: 'admin.subServices.description'
+    }
+  },
+  {
     path: '/admin/channels',
     redirect: '/admin/channels/pricing'
   },

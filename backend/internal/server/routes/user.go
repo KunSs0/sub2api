@@ -89,6 +89,15 @@ func RegisterUserRoutes(
 			keys.DELETE("/:id", h.APIKey.Delete)
 		}
 
+		// 子服务接入：分组由管理员指定，用户侧只“取或开通”Key，并查询可用模型
+		if h.SubService != nil {
+			subServices := authenticated.Group("/sub-services")
+			{
+				subServices.POST("/:id/key", h.SubService.EnsureKey)
+				subServices.GET("/:id/models", h.SubService.ListModels)
+			}
+		}
+
 		// 用户可用分组（非管理员接口）
 		groups := authenticated.Group("/groups")
 		{

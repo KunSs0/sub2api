@@ -42,6 +42,9 @@ func RegisterAdminRoutes(
 		// 用户管理
 		registerUserManagementRoutes(admin, h)
 
+		// 子服务管理（photnt 等接入方）
+		registerSubServiceRoutes(admin, h)
+
 		// 分组管理
 		registerGroupRoutes(admin, h)
 
@@ -325,6 +328,19 @@ func registerUserManagementRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 		// User attribute values
 		users.GET("/:id/attributes", h.Admin.UserAttribute.GetUserAttributes)
 		users.PUT("/:id/attributes", h.Admin.UserAttribute.UpdateUserAttributes)
+	}
+}
+
+func registerSubServiceRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
+	if h.Admin.SubService == nil {
+		return
+	}
+	subServices := admin.Group("/sub-services")
+	{
+		subServices.GET("", h.Admin.SubService.List)
+		subServices.PUT("/:id", h.Admin.SubService.Update)
+		subServices.GET("/:id/keys", h.Admin.SubService.ListKeys)
+		subServices.POST("/:id/migrate", h.Admin.SubService.Migrate)
 	}
 }
 
