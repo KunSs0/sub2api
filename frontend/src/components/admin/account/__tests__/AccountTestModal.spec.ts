@@ -89,6 +89,31 @@ function mountModal(account: Record<string, unknown> = {
   })
 }
 
+function installMemoryStorage(seed: Record<string, string> = {}) {
+  const values = new Map<string, string>(Object.entries(seed))
+  const storage = {
+    get length() {
+      return values.size
+    },
+    clear: () => values.clear(),
+    getItem: (key: string) => (values.has(key) ? values.get(key)! : null),
+    key: (index: number) => Array.from(values.keys())[index] ?? null,
+    removeItem: (key: string) => {
+      values.delete(key)
+    },
+    setItem: (key: string, value: string) => {
+      values.set(key, String(value))
+    }
+  } as Storage
+
+  Object.defineProperty(globalThis, 'localStorage', {
+    value: storage,
+    configurable: true
+  })
+
+  return values
+}
+
 describe('AccountTestModal', () => {
   beforeEach(() => {
     getAvailableModels.mockResolvedValue([
@@ -219,5 +244,111 @@ describe('AccountTestModal', () => {
       prompt: '',
       mode: 'compact'
     })
+  })
+
+  it('同一账号会沿用上次测试选中的模型', async () => {
+    installMemoryStorage({
+      'account-test-preferences:42': JSON.stringify({ modelId: 'gemini-2.5-flash-image' })
+    })
+
+    const wrapper = mountModal()
+    await wrapper.setProps({ show: true })
+    await flushPromises()
+
+    await (wrapper.vm as any).startTest()
+    await flushPromises()
+
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+    const [, request] = (global.fetch as any).mock.calls[0]
+    expect(JSON.parse(request.body).model_id).toBe('gemini-2.5-flash-image')
+  })
+
+  it('不同账号使用各自上次选中的模型', async () => {
+    installMemoryStorage({
+      'account-test-preferences:42': JSON.stringify({ modelId: 'gemini-2.5-flash-image' }),
+      'account-test-preferences:43': JSON.stringify({ modelId: 'gemini-2.0-flash' })
+    })
+
+    const wrapper = mountModal()
+    await wrapper.setProps({ show: true })
+    await flushPromises()
+    expect((wrapper.vm as any).selectedModelId).toBe('gemini-2.5-flash-image')
+
+    await wrapper.setProps({ show: false })
+    await wrapper.setProps({
+      account: {
+        id: 43,
+        name: 'Gemini Other',
+        platform: 'gemini',
+        type: 'apikey',
+        status: 'active'
+      }
+    } as any)
+    await wrapper.setProps({ show: true })
+    await flushPromises()
+
+    expect((wrapper.vm as any).selectedModelId).toBe('gemini-2.0-flash')
+  })
+
+  it('用户选中模型后立即写入该账号偏好', async () => {
+    const values = installMemoryStorage()
+
+    const wrapper = mountModal()
+    await wrapper.setProps({ show: true })
+    await flushPromises()
+
+    ;(wrapper.vm as any).selectedModelId = 'gemini-2.0-flash'
+    await flushPromises()
+
+    expect(JSON.parse(values.get('account-test-preferences:42') || '{}')).toEqual({
+      modelId: 'gemini-2.0-flash'
+    })
+  })
+
+  it('grok 账号会恢复上次的测试模式与模型', async () => {
+    getAvailableModels.mockResolvedValue([
+      { id: 'grok-4.3', display_name: 'Grok 4.3' },
+      { id: 'grok-imagine', display_name: 'Grok Imagine' }
+    ])
+    installMemoryStorage({
+      'account-test-preferences:13': JSON.stringify({
+        grokTestMode: 'image',
+        modelId: 'grok-imagine'
+      })
+    })
+
+    const wrapper = mountModal({
+      id: 13,
+      name: 'Grok Account',
+      platform: 'grok',
+      type: 'oauth',
+      status: 'active'
+    })
+    await wrapper.setProps({ show: true })
+    await flushPromises()
+
+    expect((wrapper.vm as any).grokTestMode).toBe('image')
+    expect((wrapper.vm as any).selectedModelId).toBe('grok-imagine')
+
+    await (wrapper.vm as any).startTest()
+    await flushPromises()
+
+    const [, request] = (global.fetch as any).mock.calls[0]
+    expect(JSON.parse(request.body)).toMatchObject({
+      model_id: 'grok-imagine',
+      mode: 'image'
+    })
+  })
+
+  it('保存的模型已下线时回退到平台默认选择', async () => {
+    installMemoryStorage({
+      'account-test-preferences:42': JSON.stringify({ modelId: 'gemini-1.0-retired' })
+    })
+
+    const wrapper = mountModal()
+    await wrapper.setProps({ show: true })
+    await flushPromises()
+
+    expect((wrapper.vm as any).selectedModelId).toBe('gemini-3.1-flash-image')
   })
 })

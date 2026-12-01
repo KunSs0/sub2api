@@ -375,6 +375,12 @@ import { useClipboard } from '@/composables/useClipboard'
 import { buildApiUrl } from '@/api/client'
 import { ADMIN_UI_REQUEST_HEADER } from '@/api/adminUIRequest'
 import { adminAPI } from '@/api/admin'
+import {
+  getAccountTestPreferences,
+  saveAccountTestPreferences,
+  type GrokTestMode,
+  type OpenAITestMode
+} from '@/utils/accountTestPreferences'
 import type { Account, ClaudeModel } from '@/types'
 
 const { t } = useI18n()
@@ -413,8 +419,8 @@ const generatedImages = ref<PreviewMedia[]>([])
 const generatedAudios = ref<PreviewMedia[]>([])
 const generatedVideos = ref<PreviewMedia[]>([])
 const previewImageUrl = ref('')
-const testMode = ref<'default' | 'compact'>('default')
-const grokTestMode = ref<'text' | 'image' | 'video' | 'search' | 'tts' | 'stt' | 'realtime'>('text')
+const testMode = ref<OpenAITestMode>('default')
+const grokTestMode = ref<GrokTestMode>('text')
 const uploadImageDataURL = ref('')
 const uploadImagePreview = ref('')
 const uploadImageName = ref('')
@@ -424,6 +430,8 @@ const imageFileInput = ref<HTMLInputElement | null>(null)
 const audioFileInput = ref<HTMLInputElement | null>(null)
 const isOpenAIAccount = computed(() => props.account?.platform === 'openai')
 const isGrokAccount = computed(() => props.account?.platform === 'grok')
+// 打开弹窗恢复上次选择期间，不要把默认选择写回本地存储
+let suppressTestPreferenceSync = false
 const openAITestModeOptions = computed(() => [
   { value: 'default', label: t('admin.accounts.openai.testModeDefault') },
   { value: 'compact', label: t('admin.accounts.openai.testModeCompact') }
@@ -733,23 +741,68 @@ const pickDefaultModelForMode = () => {
   selectedModelId.value = opts[0].id
 }
 
+// 恢复该账号上次测试选中的模型；模型已下线时回退到平台默认选择
+const restoreSavedModel = (modelId?: string) => {
+  if (!modelId) return false
+  if (!modelOptionsForMode.value.some((m) => m.id === modelId)) return false
+  selectedModelId.value = modelId
+  return true
+}
+
 watch(
   () => props.show,
   async (newVal) => {
     if (newVal && props.account) {
-      testPrompt.value = ''
-      testMode.value = 'default'
-      grokTestMode.value = 'text'
-      resetState()
-      await loadAvailableModels()
-      if (isGrokAccount.value) {
-        pickDefaultModelForMode()
-        applyDefaultPromptForMode()
+      // 每个账号单独记住：不同渠道可用的模型不同
+      const preferences = getAccountTestPreferences(props.account.id)
+      suppressTestPreferenceSync = true
+      try {
+        testPrompt.value = ''
+        testMode.value = preferences.openAITestMode ?? 'default'
+        grokTestMode.value = preferences.grokTestMode ?? 'text'
+        resetState()
+        await loadAvailableModels()
+        if (!restoreSavedModel(preferences.modelId) && isGrokAccount.value) {
+          pickDefaultModelForMode()
+        }
+        if (isGrokAccount.value) {
+          applyDefaultPromptForMode()
+        }
+      } finally {
+        suppressTestPreferenceSync = false
       }
     } else {
       abortStream()
     }
   }
+)
+
+// 记住用户为当前账号选择的测试模型 / 测试模式
+watch(
+  selectedModelId,
+  (modelId) => {
+    if (suppressTestPreferenceSync || !modelId) return
+    saveAccountTestPreferences(props.account?.id, { modelId })
+  },
+  { flush: 'sync' }
+)
+
+watch(
+  testMode,
+  (mode) => {
+    if (suppressTestPreferenceSync || !isOpenAIAccount.value) return
+    saveAccountTestPreferences(props.account?.id, { openAITestMode: mode })
+  },
+  { flush: 'sync' }
+)
+
+watch(
+  grokTestMode,
+  (mode) => {
+    if (suppressTestPreferenceSync || !isGrokAccount.value) return
+    saveAccountTestPreferences(props.account?.id, { grokTestMode: mode })
+  },
+  { flush: 'sync' }
 )
 
 watch(grokTestMode, () => {
