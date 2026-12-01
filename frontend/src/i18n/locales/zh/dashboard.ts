@@ -111,6 +111,7 @@ export default {
     copyToClipboard: '复制到剪贴板',
     copied: '已复制！',
     importToCcSwitch: '导入到 CCS',
+    importToWorkBuddy: '导入到 WorkBuddy',
     enable: '启用',
     disable: '禁用',
     nameLabel: '名称',
@@ -184,6 +185,7 @@ export default {
         codexCliWs: 'Codex CLI (WebSocket)',
         grokCli: 'Grok CLI',
         systemOne: 'System One',
+        workbuddy: 'WorkBuddy',
         opencode: 'OpenCode'
       },
       typesafe: {
@@ -265,6 +267,26 @@ export default {
         title: 'OpenCode 配置示例',
         subtitle: 'opencode.json',
         hint: '配置文件路径：~/.config/opencode/opencode.json（或 opencode.jsonc），不存在需手动创建。可使用默认 provider（openai/anthropic/google）或自定义 provider_id。API Key 支持直接配置或通过客户端 /connect 命令配置。示例仅供参考，模型与选项可按需调整。'
+      },
+      workbuddy: {
+        description:
+          '把当前密钥导入 WorkBuddy 桌面客户端：下面只包含需要新增的 models.json 条目，追加到现有数组即可，不会影响你自己已有的自定义模型。',
+        appendHint:
+          'WorkBuddy 的 models.json 是顶层数组，这里是“追加片段”：请把这些条目追加到现有数组末尾，不要替换整个文件。同 id 的旧条目请先删除，否则客户端里会出现两条同名模型。',
+        note:
+          '中国版路径 ~/.workbuddy/models.json（Windows 为 %USERPROFILE%\\.workbuddy\\models.json），WorkBuddy AI 国际版为 ~/.workbuddy-ai/models.json。改完需要完全退出（托盘图标也要退出）再重启 WorkBuddy，它对 models.json 有内存缓存。',
+        mergeTitle: '合并进现有 models.json（推荐）',
+        mergeDescription:
+          '选择当前目录里的 models.json，会按模型 id 追加新条目、保留你自己的模型，再下载合并后的完整文件覆盖回去；如果还没有这个文件，直接下载即可。',
+        chooseFile: '选择现有 models.json',
+        download: '下载 models.json',
+        loadedFile: '已读取 {name}：现有 {count} 个模型',
+        mergeInvalid:
+          '无法解析该文件：WorkBuddy 的 models.json 必须是顶层数组（或包含 models 数组的对象）。',
+        modelsLoading: '正在拉取当前密钥可用的模型…',
+        modelsError: '拉取模型列表失败，可重试，或手动把 id 改成该分组可用的模型 ID。',
+        emptyModels: '当前密钥没有返回任何模型，请检查分组与模型白名单。',
+        retry: '重试'
       }
     },
     customKeyLabel: '自定义密钥',

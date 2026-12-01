@@ -418,6 +418,15 @@
                 <Icon name="upload" size="sm" />
                 <span class="text-xs">{{ t('keys.importToCcSwitch') }}</span>
               </button>
+              <!-- Import to WorkBuddy Button -->
+              <button
+                v-if="canImportToWorkBuddy(row)"
+                @click="importToWorkBuddy(row)"
+                class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-sky-50 hover:text-sky-600 dark:hover:bg-sky-900/20 dark:hover:text-sky-400"
+              >
+                <Icon name="sparkles" size="sm" />
+                <span class="text-xs">{{ t('keys.importToWorkBuddy') }}</span>
+              </button>
               <!-- Toggle Status Button -->
               <button
                 @click="toggleKeyStatus(row)"
@@ -1086,6 +1095,7 @@
       :platform="selectedKey?.group?.platform || null"
       :claude-code-only="selectedKey?.group?.claude_code_only || false"
       :allow-messages-dispatch="selectedKey?.group?.allow_messages_dispatch || false"
+      :initial-client-tab="useKeyInitialTab"
       @close="closeUseKeyModal"
     />
 
@@ -1412,6 +1422,7 @@ const showDeleteDialog = ref(false)
 const showResetQuotaDialog = ref(false)
 const showResetRateLimitDialog = ref(false)
 const showUseKeyModal = ref(false)
+const useKeyInitialTab = ref<string>('')
 const showCcsClientSelect = ref(false)
 const showColumnDropdown = ref(false)
 const pendingCcsRow = ref<ApiKey | null>(null)
@@ -1683,12 +1694,26 @@ const loadPublicSettings = async () => {
 
 const openUseKeyModal = (key: ApiKey) => {
   selectedKey.value = key
+  useKeyInitialTab.value = ''
+  showUseKeyModal.value = true
+}
+
+/** WorkBuddy talks Chat Completions only, and Claude Code-only groups expose a single tab. */
+const canImportToWorkBuddy = (key: ApiKey) => {
+  const platform = key.group?.platform
+  return Boolean(platform) && platform !== 'typesafe' && !key.group?.claude_code_only
+}
+
+const importToWorkBuddy = (key: ApiKey) => {
+  selectedKey.value = key
+  useKeyInitialTab.value = 'workbuddy'
   showUseKeyModal.value = true
 }
 
 const closeUseKeyModal = () => {
   showUseKeyModal.value = false
   selectedKey.value = null
+  useKeyInitialTab.value = ''
 }
 
 const handlePageChange = (page: number) => {

@@ -1150,4 +1150,215 @@ describe('UseKeyModal', () => {
       }
     }
   )
+
+  it('renders the WorkBuddy models.json append fragment for the key', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({
+        object: 'list',
+        data: [{ id: 'gpt-6' }, { id: 'gpt-5.5' }, { id: 'gpt-6' }]
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const wrapper = mount(UseKeyModal, {
+      props: {
+        show: true,
+        apiKey: 'sk-workbuddy-test',
+        baseUrl: 'https://example.com',
+        platform: 'openai'
+      },
+      global: {
+        stubs: {
+          BaseDialog: {
+            template: '<div><slot /><slot name="footer" /></div>'
+          },
+          Icon: {
+            template: '<span />'
+          }
+        }
+      }
+    })
+
+    const workBuddyTab = wrapper.findAll('button').find((button) =>
+      button.text().includes('keys.useKeyModal.cliTabs.workbuddy')
+    )
+    expect(workBuddyTab).toBeDefined()
+    await workBuddyTab!.trigger('click')
+    await flushPromises()
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://example.com/v1/models',
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: 'Bearer sk-workbuddy-test' })
+      })
+    )
+
+    expect(wrapper.text()).toContain('~/.workbuddy/models.json')
+    expect(wrapper.text()).toContain('keys.useKeyModal.workbuddy.appendHint')
+    expect(wrapper.get('[data-testid="workbuddy-merge"]').text())
+      .toContain('keys.useKeyModal.workbuddy.mergeTitle')
+
+    const fragment = JSON.parse(wrapper.findAll('pre code')[0]!.text())
+    expect(fragment.map((model: { id: string }) => model.id)).toEqual(['gpt-6', 'gpt-5.5'])
+    expect(fragment[0]).toMatchObject({
+      id: 'gpt-6',
+      vendor: 'Sub2API',
+      url: 'https://example.com/v1/chat/completions',
+      apiKey: 'sk-workbuddy-test',
+      supportsToolCall: true,
+      supportsImages: true
+    })
+
+    const windowsTab = wrapper.findAll('button').find((button) => button.text().trim() === 'Windows')
+    expect(windowsTab).toBeDefined()
+    await windowsTab!.trigger('click')
+    await nextTick()
+
+    expect(wrapper.text()).toContain('%USERPROFILE%\\.workbuddy\\models.json')
+    expect(JSON.parse(wrapper.findAll('pre code')[0]!.text())).toHaveLength(2)
+  })
+
+  it('appends WorkBuddy entries to an existing models.json instead of overwriting it', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({ object: 'list', data: [{ id: 'gpt-6' }] })
+    }))
+
+    const wrapper = mount(UseKeyModal, {
+      props: {
+        show: true,
+        apiKey: 'sk-workbuddy-test',
+        baseUrl: 'https://example.com/v1',
+        platform: 'openai'
+      },
+      global: {
+        stubs: {
+          BaseDialog: {
+            template: '<div><slot /><slot name="footer" /></div>'
+          },
+          Icon: {
+            template: '<span />'
+          }
+        }
+      }
+    })
+
+    await wrapper.findAll('button').find((button) =>
+      button.text().includes('keys.useKeyModal.cliTabs.workbuddy')
+    )!.trigger('click')
+    await flushPromises()
+
+    const ownModel = {
+      id: 'my-own-model',
+      name: 'Mine',
+      vendor: 'Local',
+      url: 'https://local.example/v1/chat/completions',
+      apiKey: 'sk-local'
+    }
+    const fileInput = wrapper.get('[data-testid="workbuddy-file-input"]')
+    const file = new File(
+      [JSON.stringify([ownModel, { id: 'gpt-6', name: 'stale', vendor: 'Old', url: 'https://old/v1/chat/completions' }])],
+      'models.json',
+      { type: 'application/json' }
+    )
+    Object.defineProperty(fileInput.element, 'files', { value: [file], configurable: true })
+    await fileInput.trigger('change')
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('keys.useKeyModal.workbuddy.loadedFile')
+
+    await wrapper.get('[data-testid="workbuddy-download"]').trigger('click')
+
+    expect(saveAsMock).toHaveBeenCalledWith(expect.any(Blob), 'models.json')
+    const merged = JSON.parse(await readBlobAsText(saveAsMock.mock.calls[0]![0] as Blob))
+    // The user's own model survives, and the stale same-id entry is replaced (not duplicated).
+    expect(merged.map((model: { id: string }) => model.id)).toEqual(['my-own-model', 'gpt-6'])
+    expect(merged[0]).toEqual(ownModel)
+    expect(merged[1]).toMatchObject({
+      vendor: 'Sub2API',
+      url: 'https://example.com/v1/chat/completions',
+      apiKey: 'sk-workbuddy-test'
+    })
+  })
+
+  it('rejects a models.json that is not an array when merging for WorkBuddy', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({ object: 'list', data: [{ id: 'gpt-6' }] })
+    }))
+
+    const wrapper = mount(UseKeyModal, {
+      props: {
+        show: true,
+        apiKey: 'sk-workbuddy-test',
+        baseUrl: 'https://example.com/v1',
+        platform: 'openai'
+      },
+      global: {
+        stubs: {
+          BaseDialog: {
+            template: '<div><slot /><slot name="footer" /></div>'
+          },
+          Icon: {
+            template: '<span />'
+          }
+        }
+      }
+    })
+
+    await wrapper.findAll('button').find((button) =>
+      button.text().includes('keys.useKeyModal.cliTabs.workbuddy')
+    )!.trigger('click')
+    await flushPromises()
+
+    const fileInput = wrapper.get('[data-testid="workbuddy-file-input"]')
+    const file = new File([JSON.stringify({ foo: 'bar' })], 'models.json', { type: 'application/json' })
+    Object.defineProperty(fileInput.element, 'files', { value: [file], configurable: true })
+    await fileInput.trigger('change')
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="workbuddy-merge"]').text())
+      .toContain('keys.useKeyModal.workbuddy.mergeInvalid')
+  })
+
+  it('opens on the WorkBuddy tab when the import shortcut asks for it', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({ object: 'list', data: [{ id: 'gpt-6' }] })
+    }))
+
+    const wrapper = mount(UseKeyModal, {
+      props: {
+        show: false,
+        apiKey: 'sk-workbuddy-test',
+        baseUrl: 'https://example.com',
+        platform: 'openai'
+      },
+      global: {
+        stubs: {
+          BaseDialog: {
+            template: '<div><slot /><slot name="footer" /></div>'
+          },
+          Icon: {
+            template: '<span />'
+          }
+        }
+      }
+    })
+
+    await wrapper.setProps({ show: true, initialClientTab: 'workbuddy' })
+    await flushPromises()
+
+    expect(wrapper.get('nav[aria-label="Client"]').text())
+      .toContain('keys.useKeyModal.cliTabs.workbuddy')
+    expect(wrapper.find('[data-testid="workbuddy-merge"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('~/.workbuddy/models.json')
+  })
 })

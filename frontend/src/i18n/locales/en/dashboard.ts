@@ -111,6 +111,7 @@ export default {
     copyToClipboard: 'Copy to clipboard',
     copied: 'Copied!',
     importToCcSwitch: 'Import to CCS',
+    importToWorkBuddy: 'Import to WorkBuddy',
     enable: 'Enable',
     disable: 'Disable',
     nameLabel: 'Name',
@@ -183,6 +184,7 @@ export default {
         codexCliWs: 'Codex CLI (WebSocket)',
         grokCli: 'Grok CLI',
         systemOne: 'System One',
+        workbuddy: 'WorkBuddy',
         opencode: 'OpenCode',
       },
       typesafe: {
@@ -261,6 +263,26 @@ export default {
         title: 'OpenCode Example',
         subtitle: 'opencode.json',
         hint: 'Config path: ~/.config/opencode/opencode.json (or opencode.jsonc), create if not exists. Use default providers (openai/anthropic/google) or custom provider_id. API Key can be configured directly or via /connect command. This is an example, adjust models and options as needed.',
+      },
+      workbuddy: {
+        description:
+          'Import this key into the WorkBuddy desktop client. The block below only contains the models.json entries to add — append them to the existing array and your own custom models stay intact.',
+        appendHint:
+          'WorkBuddy stores models.json as a top-level array, so this is an append fragment: add these entries to the end of the existing array instead of replacing the file. Remove any older entry with the same id first, or the client shows the model twice.',
+        note:
+          'CN build: ~/.workbuddy/models.json (Windows: %USERPROFILE%\\.workbuddy\\models.json); WorkBuddy AI: ~/.workbuddy-ai/models.json. Quit WorkBuddy completely (including the tray icon) and restart it — the client caches models.json in memory.',
+        mergeTitle: 'Merge into the existing models.json (recommended)',
+        mergeDescription:
+          'Pick your current models.json: new entries are appended by model id, your own models are kept, and the merged file is downloaded for you to save back. If you have no such file yet, just download it.',
+        chooseFile: 'Choose existing models.json',
+        download: 'Download models.json',
+        loadedFile: 'Loaded {name}: {count} existing models',
+        mergeInvalid:
+          'Cannot parse this file: WorkBuddy expects models.json to be a top-level array (or an object containing a models array).',
+        modelsLoading: 'Fetching the models available to this key…',
+        modelsError: 'Could not fetch the model list. Retry, or set the id to a model ID your group allows.',
+        emptyModels: 'This key returned no models. Check the group and its model allowlist.',
+        retry: 'Retry',
       },
     },
     customKeyLabel: 'Custom Key',

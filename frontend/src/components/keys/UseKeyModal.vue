@@ -172,6 +172,76 @@
           </div>
         </div>
 
+        <!-- WorkBuddy merge helper: models.json is append-only for us -->
+        <section
+          v-if="showWorkBuddy"
+          data-testid="workbuddy-merge"
+          class="overflow-hidden rounded-lg border border-gray-200 bg-gray-50 dark:border-dark-700 dark:bg-dark-800/50"
+        >
+          <div class="flex flex-col gap-3 px-4 py-3">
+            <div class="min-w-0">
+              <h3 class="text-sm font-medium text-gray-900 dark:text-white">
+                {{ t('keys.useKeyModal.workbuddy.mergeTitle') }}
+              </h3>
+              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                {{ t('keys.useKeyModal.workbuddy.mergeDescription') }}
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="btn btn-secondary min-h-9 cursor-pointer px-3 text-xs">
+                <Icon name="upload" size="sm" class="mr-1.5" />
+                {{ t('keys.useKeyModal.workbuddy.chooseFile') }}
+                <input
+                  type="file"
+                  accept=".json,application/json"
+                  data-testid="workbuddy-file-input"
+                  class="hidden"
+                  @change="handleWorkBuddyFileChange"
+                />
+              </label>
+              <button
+                type="button"
+                data-testid="workbuddy-download"
+                class="btn btn-primary min-h-9 px-3 text-xs"
+                :disabled="!workbuddyEntries.length"
+                @click="downloadWorkBuddyModels"
+              >
+                <Icon name="download" size="sm" class="mr-1.5" />
+                {{ t('keys.useKeyModal.workbuddy.download') }}
+              </button>
+              <span v-if="workbuddyExistingFileName" class="text-xs text-gray-500 dark:text-gray-400">
+                {{
+                  t('keys.useKeyModal.workbuddy.loadedFile', {
+                    name: workbuddyExistingFileName,
+                    count: workbuddyExistingModels.length
+                  })
+                }}
+              </span>
+            </div>
+            <p v-if="workbuddyMergeError" class="text-xs text-red-700 dark:text-red-300">
+              {{ workbuddyMergeError }}
+            </p>
+            <p v-else-if="workbuddyModelState === 'loading'" class="text-xs text-gray-500 dark:text-gray-400">
+              {{ t('keys.useKeyModal.workbuddy.modelsLoading') }}
+            </p>
+            <div
+              v-else-if="workbuddyModelState === 'error'"
+              class="flex flex-wrap items-center gap-2 text-xs text-amber-700 dark:text-amber-300"
+            >
+              <span>{{ t('keys.useKeyModal.workbuddy.modelsError') }}</span>
+              <button type="button" data-testid="workbuddy-retry" class="font-medium underline" @click="loadWorkBuddyModels">
+                {{ t('keys.useKeyModal.workbuddy.retry') }}
+              </button>
+            </div>
+            <p
+              v-else-if="workbuddyModelState === 'ready' && !workbuddyEntries.length"
+              class="text-xs text-amber-700 dark:text-amber-300"
+            >
+              {{ t('keys.useKeyModal.workbuddy.emptyModels') }}
+            </p>
+          </div>
+        </section>
+
         <section
           v-if="showCodexModelCatalog"
           data-testid="codex-model-catalog"
@@ -274,6 +344,7 @@ import BaseDialog from '@/components/common/BaseDialog.vue'
 import Icon from '@/components/icons/Icon.vue'
 import { useClipboard } from '@/composables/useClipboard'
 import { buildCodexModelCatalogUrl, fetchCodexModelsManifest } from '@/api/codex'
+import { fetchGatewayModelIds } from '@/api/gatewayModels'
 import type { GroupPlatform } from '@/types'
 import { buildCodexApiKeyAuthConfig } from '@/utils/codexAuthConfig'
 import {
@@ -290,6 +361,8 @@ interface Props {
   platform: GroupPlatform | null
   claudeCodeOnly?: boolean
   allowMessagesDispatch?: boolean
+  /** Client tab to open with, used by the per-row "import to X" shortcuts. */
+  initialClientTab?: string
 }
 
 interface Emits {
@@ -383,10 +456,24 @@ watch(() => [props.platform, props.claudeCodeOnly], () => {
 watch(() => props.show, (show) => {
   if (show) {
     codexAuthMode.value = 'api-key'
+    applyInitialClientTab()
   } else {
     resetCodexModelManifest()
+    resetWorkBuddyMerge()
   }
 })
+
+watch(() => props.initialClientTab, () => {
+  if (props.show) applyInitialClientTab()
+})
+
+/** Honour the per-row "import to X" shortcuts without leaving the modal stuck on it. */
+function applyInitialClientTab() {
+  const preferred = props.initialClientTab
+  if (!preferred) return
+  if (!clientTabs.value.some((tab) => tab.id === preferred)) return
+  activeClientTab.value = preferred
+}
 
 watch(codexManifestContext, (context, previousContext) => {
   if (context !== previousContext) {
@@ -476,6 +563,7 @@ const clientTabs = computed((): TabConfig[] => {
       if (props.allowMessagesDispatch) {
         tabs.push({ id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon })
       }
+      tabs.push({ id: 'workbuddy', label: t('keys.useKeyModal.cliTabs.workbuddy'), icon: TerminalIcon })
       tabs.push({ id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon })
       return tabs
     }
@@ -483,6 +571,7 @@ const clientTabs = computed((): TabConfig[] => {
       return [
         { id: 'gemini', label: t('keys.useKeyModal.cliTabs.geminiCli'), icon: SparkleIcon },
         { id: 'codex', label: t('keys.useKeyModal.cliTabs.codexCli'), icon: TerminalIcon },
+        { id: 'workbuddy', label: t('keys.useKeyModal.cliTabs.workbuddy'), icon: TerminalIcon },
         { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon }
       ]
     case 'antigravity':
@@ -490,6 +579,7 @@ const clientTabs = computed((): TabConfig[] => {
         { id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon },
         { id: 'gemini', label: t('keys.useKeyModal.cliTabs.geminiCli'), icon: SparkleIcon },
         { id: 'codex', label: t('keys.useKeyModal.cliTabs.codexCli'), icon: TerminalIcon },
+        { id: 'workbuddy', label: t('keys.useKeyModal.cliTabs.workbuddy'), icon: TerminalIcon },
         { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon }
       ]
     case 'grok':
@@ -497,6 +587,7 @@ const clientTabs = computed((): TabConfig[] => {
         { id: 'grok', label: t('keys.useKeyModal.cliTabs.grokCli'), icon: TerminalIcon },
         { id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon },
         { id: 'codex', label: t('keys.useKeyModal.cliTabs.codexCli'), icon: TerminalIcon },
+        { id: 'workbuddy', label: t('keys.useKeyModal.cliTabs.workbuddy'), icon: TerminalIcon },
         { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon }
       ]
     case 'typesafe':
@@ -509,12 +600,14 @@ const clientTabs = computed((): TabConfig[] => {
       return [
         { id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon },
         { id: 'codex', label: t('keys.useKeyModal.cliTabs.codexCli'), icon: TerminalIcon },
+        { id: 'workbuddy', label: t('keys.useKeyModal.cliTabs.workbuddy'), icon: TerminalIcon },
         { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon }
       ]
     default:
       return [
         { id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon },
         { id: 'codex', label: t('keys.useKeyModal.cliTabs.codexCli'), icon: TerminalIcon },
+        { id: 'workbuddy', label: t('keys.useKeyModal.cliTabs.workbuddy'), icon: TerminalIcon },
         { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon }
       ]
   }
@@ -542,13 +635,16 @@ const showCodexAuthMode = computed(() =>
 
 const currentTabs = computed(() => {
   if (!showShellTabs.value) return []
-  if (activeClientTab.value === 'codex' || activeClientTab.value === 'codex-ws' || activeClientTab.value === 'grok') {
+  if (activeClientTab.value === 'codex' || activeClientTab.value === 'codex-ws' || activeClientTab.value === 'grok' || activeClientTab.value === 'workbuddy') {
     return openaiTabs
   }
   return shellTabs
 })
 
 const platformDescription = computed(() => {
+  if (activeClientTab.value === 'workbuddy') {
+    return t('keys.useKeyModal.workbuddy.description')
+  }
   if (activeClientTab.value === 'codex' &&
     props.platform !== 'openai' &&
     props.platform !== 'grok' &&
@@ -595,6 +691,9 @@ const platformDescription = computed(() => {
 })
 
 const platformNote = computed(() => {
+  if (activeClientTab.value === 'workbuddy') {
+    return t('keys.useKeyModal.workbuddy.note')
+  }
   if (activeClientTab.value === 'codex' &&
     props.platform !== 'openai' &&
     props.platform !== 'grok' &&
@@ -703,10 +802,172 @@ function downloadCodexModelManifest() {
   )
 }
 
+// --- WorkBuddy (models.json) -------------------------------------------------
+// WorkBuddy keeps local custom models in a top-level JSON array at
+// ~/.workbuddy/models.json (WorkBuddy AI: ~/.workbuddy-ai/models.json). Each
+// entry is { id, name, vendor, url, apiKey, ... } and url points at a
+// /chat/completions endpoint. The client rewrites that file as an array (an
+// object form such as { models: [] } is dropped), and replacing the file would
+// wipe the user's own custom models — so this tab only ships an append fragment
+// plus an id-deduplicating merge.
+type WorkBuddyModelState = 'idle' | 'loading' | 'ready' | 'error'
+
+const WORKBUDDY_MAX_INPUT_TOKENS = 128000
+const WORKBUDDY_MAX_OUTPUT_TOKENS = 8192
+
+const workbuddyModelState = ref<WorkBuddyModelState>('idle')
+const workbuddyModelIds = ref<string[]>([])
+const workbuddyExistingModels = ref<unknown[]>([])
+const workbuddyExistingFileName = ref('')
+const workbuddyMergeError = ref('')
+let workbuddyModelController: AbortController | null = null
+let workbuddyModelRequestID = 0
+
+const showWorkBuddy = computed(() =>
+  props.platform !== null &&
+  !props.claudeCodeOnly &&
+  activeClientTab.value === 'workbuddy'
+)
+
+const workbuddyApiBase = computed(() => {
+  const baseUrl = (props.baseUrl || window.location.origin).replace(/\/+$/, '')
+  if (!baseUrl) return '/v1'
+  return /\/v1$/i.test(baseUrl) ? baseUrl : `${baseUrl}/v1`
+})
+
+const workbuddyEntries = computed(() => {
+  const url = `${workbuddyApiBase.value}/chat/completions`
+  return workbuddyModelIds.value.map((id) => ({
+    id,
+    name: id,
+    vendor: 'Sub2API',
+    url,
+    apiKey: props.apiKey,
+    maxInputTokens: WORKBUDDY_MAX_INPUT_TOKENS,
+    maxOutputTokens: WORKBUDDY_MAX_OUTPUT_TOKENS,
+    supportsToolCall: true,
+    supportsImages: true
+  }))
+})
+
+/** Appended entries win, user entries for other ids are kept untouched. */
+const workbuddyMergedModels = computed(() => {
+  const incomingIds = new Set(workbuddyEntries.value.map((entry) => entry.id))
+  const kept = workbuddyExistingModels.value.filter((item) => {
+    const id = item && typeof item === 'object' ? (item as { id?: unknown }).id : undefined
+    return !(typeof id === 'string' && incomingIds.has(id))
+  })
+  return [...kept, ...workbuddyEntries.value]
+})
+
+function resetWorkBuddyModels() {
+  workbuddyModelController?.abort()
+  workbuddyModelController = null
+  workbuddyModelRequestID += 1
+  workbuddyModelState.value = 'idle'
+  workbuddyModelIds.value = []
+}
+
+function resetWorkBuddyMerge() {
+  resetWorkBuddyModels()
+  workbuddyExistingModels.value = []
+  workbuddyExistingFileName.value = ''
+  workbuddyMergeError.value = ''
+}
+
+async function loadWorkBuddyModels() {
+  if (!showWorkBuddy.value || !props.apiKey) return
+
+  workbuddyModelController?.abort()
+  const controller = new AbortController()
+  const requestID = ++workbuddyModelRequestID
+  workbuddyModelController = controller
+  workbuddyModelState.value = 'loading'
+
+  try {
+    const result = await fetchGatewayModelIds(props.baseUrl, props.apiKey, controller.signal)
+    if (requestID !== workbuddyModelRequestID) return
+    workbuddyModelIds.value = result.modelIds
+    workbuddyModelState.value = 'ready'
+  } catch (error) {
+    const errorName = error && typeof error === 'object' && 'name' in error
+      ? String((error as { name?: unknown }).name || '')
+      : ''
+    if (requestID !== workbuddyModelRequestID || errorName === 'AbortError') return
+    workbuddyModelState.value = 'error'
+  } finally {
+    if (requestID === workbuddyModelRequestID) {
+      workbuddyModelController = null
+    }
+  }
+}
+
+function readWorkBuddyFileText(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.addEventListener('load', () => resolve(String(reader.result || '')))
+    reader.addEventListener('error', () => reject(reader.error))
+    reader.readAsText(file)
+  })
+}
+
+async function handleWorkBuddyFileChange(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files && input.files.length ? input.files[0] : null
+
+  workbuddyExistingModels.value = []
+  workbuddyExistingFileName.value = ''
+  workbuddyMergeError.value = ''
+  if (!file) return
+
+  try {
+    const parsed: unknown = JSON.parse(await readWorkBuddyFileText(file))
+    const models = Array.isArray(parsed)
+      ? parsed
+      : parsed && typeof parsed === 'object' && Array.isArray((parsed as { models?: unknown }).models)
+        ? (parsed as { models: unknown[] }).models
+        : null
+    if (!models) throw new Error('invalid models.json')
+    workbuddyExistingModels.value = models
+    workbuddyExistingFileName.value = file.name
+  } catch {
+    workbuddyMergeError.value = t('keys.useKeyModal.workbuddy.mergeInvalid')
+  }
+}
+
+function downloadWorkBuddyModels() {
+  if (!workbuddyEntries.value.length) return
+  saveAs(
+    new Blob([JSON.stringify(workbuddyMergedModels.value, null, 2)], { type: 'application/json;charset=utf-8' }),
+    'models.json'
+  )
+}
+
+function generateWorkBuddyFiles(): FileConfig {
+  const isWindows = activeTab.value === 'windows'
+  return {
+    path: isWindows ? '%USERPROFILE%\\.workbuddy\\models.json' : '~/.workbuddy/models.json',
+    content: JSON.stringify(workbuddyEntries.value, null, 2),
+    hint: t('keys.useKeyModal.workbuddy.appendHint')
+  }
+}
+
+watch(showWorkBuddy, (show) => {
+  if (show) {
+    void loadWorkBuddyModels()
+  } else {
+    resetWorkBuddyMerge()
+  }
+})
+
+watch(() => [props.apiKey, props.baseUrl], () => {
+  resetWorkBuddyMerge()
+  if (showWorkBuddy.value) void loadWorkBuddyModels()
+})
+
 const codexCatalogModelSlugs = computed(() =>
   parseCodexCatalogModels(codexModelManifestContent.value).map((model) => model.slug)
 )
-
 function selectCodexCatalogModel(preferredModel: string): string {
   if (codexCatalogModelSlugs.value.includes(preferredModel)) return preferredModel
   return codexCatalogModelSlugs.value[0] || preferredModel
@@ -754,6 +1015,10 @@ const currentFiles = computed((): FileConfig[] => {
     const trimmed = baseRoot.replace(/\/+$/, '')
     return trimmed.endsWith('/v1beta') ? trimmed : `${trimmed}/v1beta`
   })()
+
+  if (activeClientTab.value === 'workbuddy') {
+    return [generateWorkBuddyFiles()]
+  }
 
   if (activeClientTab.value === 'opencode') {
     switch (props.platform) {
