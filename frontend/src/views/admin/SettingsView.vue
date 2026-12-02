@@ -13282,11 +13282,9 @@ watch(
 
 /* ============ 系统设置 Tab 导航 ============ */
 .settings-tabs-shell {
-  @apply sticky z-20 -mx-1 rounded-2xl border border-white/80 bg-white/90 p-1.5 backdrop-blur-xl;
+  @apply sticky z-20 -mx-1 border-[3px] border-gray-900 bg-white p-1.5 dark:border-dark-950 dark:bg-dark-900;
   top: 4.75rem;
-  box-shadow:
-    0 12px 28px rgb(15 23 42 / 0.07),
-    0 1px 0 rgb(255 255 255 / 0.9) inset;
+  box-shadow: 0 6px 0 0 rgb(var(--px-shadow) / 0.7);
 }
 
 .settings-tabs-scroll {
@@ -13304,7 +13302,7 @@ watch(
 }
 
 .settings-tab {
-  @apply relative isolate flex h-10 min-w-[6.75rem] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-transparent px-3 text-sm font-medium text-gray-600 outline-none transition-colors duration-200 ease-out dark:text-gray-300;
+  @apply relative isolate flex h-10 min-w-[6.75rem] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap border-2 border-transparent px-3 text-sm text-gray-600 outline-none transition-colors duration-150 dark:text-gray-300;
 }
 
 @media (min-width: 768px) {
@@ -13322,9 +13320,9 @@ watch(
 }
 
 .settings-tab::before {
-  @apply absolute inset-0 -z-10 rounded-xl opacity-0 transition-opacity duration-200;
+  @apply absolute inset-0 -z-10 opacity-0 transition-opacity duration-150;
   content: "";
-  background: linear-gradient(135deg, rgb(248 250 252 / 0.95), rgb(241 245 249 / 0.8));
+  background: rgb(var(--px-gray-100));
 }
 
 .settings-tab:hover::before,
@@ -13337,10 +13335,8 @@ watch(
 }
 
 .settings-tab-active {
-  @apply border-primary-200/80 bg-white text-primary-700 shadow-sm dark:border-primary-400/30 dark:bg-dark-700/95 dark:text-primary-200;
-  box-shadow:
-    0 8px 18px rgb(15 23 42 / 0.08),
-    0 1px 0 rgb(255 255 255 / 0.92) inset;
+  @apply border-gray-900 bg-primary-500 text-white dark:border-dark-950;
+  box-shadow: 0 3px 0 0 rgb(var(--px-shadow) / 0.65);
 }
 
 .settings-tab-active::before {
@@ -13352,10 +13348,13 @@ watch(
   right: 0.75rem;
   bottom: 0.25rem;
   left: 0.75rem;
-  height: 2px;
-  border-radius: 9999px;
+  height: 3px;
   content: "";
-  background: linear-gradient(90deg, #14b8a6, #0ea5e9);
+  background: rgb(var(--px-accent-400));
+}
+
+.settings-tab-active .settings-tab-icon {
+  color: #fff;
 }
 
 .settings-tab-icon {
@@ -13368,7 +13367,7 @@ watch(
 }
 
 .settings-tab-active .settings-tab-icon {
-  @apply bg-primary-50 text-primary-600 dark:bg-primary-400/10 dark:text-primary-300;
+  @apply bg-white/20 text-white dark:bg-white/15 dark:text-white;
 }
 
 .settings-tab-label {
@@ -13377,10 +13376,8 @@ watch(
 
 /* ============ 系统设置 保存浮标 ============ */
 .settings-save-dock {
-  @apply sticky bottom-3 z-20 ml-auto flex w-fit items-center rounded-full border border-white/80 bg-white/90 p-1.5 backdrop-blur-xl;
-  box-shadow:
-    0 10px 26px rgb(15 23 42 / 0.12),
-    0 1px 0 rgb(255 255 255 / 0.9) inset;
+  @apply sticky bottom-3 z-20 ml-auto flex w-fit items-center border-[3px] border-gray-900 bg-white p-1.5 dark:border-dark-950 dark:bg-dark-900;
+  box-shadow: 0 6px 0 0 rgb(var(--px-shadow) / 0.7);
 }
 </style>
 
@@ -13389,28 +13386,22 @@ watch(
    because Vue's scoped-CSS compiler was dropping the `:global(.dark) ...`
    rules in the production build, leaving inactive tabs unreadable on dark. */
 .dark .settings-tabs-shell {
-  border-color: rgb(51 65 85 / 0.65);
-  background: rgb(15 23 42 / 0.86);
-  box-shadow:
-    0 16px 36px rgb(0 0 0 / 0.28),
-    0 1px 0 rgb(255 255 255 / 0.06) inset;
+  border-color: rgb(var(--px-dark-950));
+  background: rgb(var(--px-dark-900));
+  box-shadow: 0 6px 0 0 rgb(var(--px-shadow) / 0.85);
 }
 
 .dark .settings-tab::before {
-  background: linear-gradient(135deg, rgb(30 41 59 / 0.9), rgb(51 65 85 / 0.62));
+  background: rgb(var(--px-dark-800));
 }
 
 .dark .settings-tab-active {
-  box-shadow:
-    0 12px 26px rgb(0 0 0 / 0.22),
-    0 1px 0 rgb(255 255 255 / 0.08) inset;
+  box-shadow: 0 3px 0 0 rgb(var(--px-shadow) / 0.8);
 }
 
 .dark .settings-save-dock {
-  border-color: rgb(51 65 85 / 0.65);
-  background: rgb(15 23 42 / 0.86);
-  box-shadow:
-    0 14px 32px rgb(0 0 0 / 0.34),
-    0 1px 0 rgb(255 255 255 / 0.06) inset;
+  border-color: rgb(var(--px-dark-950));
+  background: rgb(var(--px-dark-900));
+  box-shadow: 0 6px 0 0 rgb(var(--px-shadow) / 0.85);
 }
 </style>

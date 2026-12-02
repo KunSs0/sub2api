@@ -19,9 +19,7 @@
       ></div>
 
       <!-- Grid Pattern -->
-      <div
-        class="absolute inset-0 bg-[linear-gradient(rgba(20,184,166,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(20,184,166,0.03)_1px,transparent_1px)] bg-[size:64px_64px]"
-      ></div>
+      <div class="pixel-auth-grid absolute inset-0"></div>
     </div>
 
     <!-- Content Container -->
@@ -31,7 +29,7 @@
         <!-- Custom Logo or Default Logo -->
         <template v-if="settingsLoaded">
           <div
-            class="mb-4 inline-flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl shadow-lg shadow-primary-500/30"
+            class="mb-4 inline-flex h-16 w-16 items-center justify-center overflow-hidden border-[3px] border-gray-900 bg-white p-1 shadow-md dark:border-dark-950"
           >
             <img :src="siteLogo || '/logo.svg'" alt="Logo" class="h-full w-full object-contain" />
           </div>
@@ -84,5 +82,12 @@ onMounted(() => {
 <style scoped>
 .text-gradient {
   @apply bg-gradient-to-r from-primary-600 to-primary-500 bg-clip-text text-transparent;
+}
+
+.pixel-auth-grid {
+  background-image:
+    linear-gradient(to right, rgb(var(--px-grid) / 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(var(--px-grid) / 0.16) 1px, transparent 1px);
+  background-size: 64px 64px;
 }
 </style>

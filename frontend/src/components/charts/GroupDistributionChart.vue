@@ -182,10 +182,10 @@ const chartColors = [
   '#ef4444',
   '#8b5cf6',
   '#ec4899',
-  '#14b8a6',
-  '#f97316',
-  '#6366f1',
-  '#84cc16'
+  '#e2703a',
+  '#f0b13f',
+  '#7d8b3c',
+  '#b8432f'
 ]
 
 const displayGroupStats = computed(() => {

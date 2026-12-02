@@ -1,0 +1,140 @@
+/* ============================================================
+   Warm Pixel Design Tokens
+   ------------------------------------------------------------
+   All theme colors live here as RGB triples so Tailwind can use
+   them with opacity modifiers (e.g. bg-primary-500/20).
+   To re-theme the whole app, edit the values below only.
+   ============================================================ */
+
+/* Self-hosted pixel font (SIL OFL 1.1) - zh_hans subset */
+@font-face {
+  font-family: 'Fusion Pixel';
+  src: url('/fonts/fusion-pixel-12px-zh_hans.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  /* Surfaces */
+  --px-white: 255 250 240; /* cream card surface */
+  --px-black: 23 16 11;
+
+  /* Brand - warm orange */
+  --px-primary-50: 253 242 230;
+  --px-primary-100: 251 227 200;
+  --px-primary-200: 247 201 153;
+  --px-primary-300: 242 171 104;
+  --px-primary-400: 236 141 70;
+  --px-primary-500: 226 112 58;
+  --px-primary-600: 196 81 43;
+  --px-primary-700: 162 64 35;
+  --px-primary-800: 127 52 31;
+  --px-primary-900: 97 43 28;
+  --px-primary-950: 58 22 14;
+
+  /* Secondary - honey / olive */
+  --px-accent-50: 253 247 228;
+  --px-accent-100: 249 236 191;
+  --px-accent-200: 242 217 135;
+  --px-accent-300: 236 195 92;
+  --px-accent-400: 229 173 58;
+  --px-accent-500: 211 148 43;
+  --px-accent-600: 176 116 32;
+  --px-accent-700: 139 88 29;
+  --px-accent-800: 104 66 27;
+  --px-accent-900: 75 48 25;
+  --px-accent-950: 43 27 13;
+
+  /* Neutral - warm parchment */
+  --px-gray-50: 250 243 230;
+  --px-gray-100: 244 233 215;
+  --px-gray-200: 232 216 191;
+  --px-gray-300: 215 193 163;
+  --px-gray-400: 182 157 127;
+  --px-gray-500: 148 122 95;
+  --px-gray-600: 118 94 71;
+  --px-gray-700: 90 71 53;
+  --px-gray-800: 66 51 39;
+  --px-gray-900: 48 36 26;
+  --px-gray-950: 30 21 14;
+
+  /* Night surfaces - constant across themes */
+  --px-dark-50: 248 241 229;
+  --px-dark-100: 240 229 211;
+  --px-dark-200: 224 207 182;
+  --px-dark-300: 198 174 144;
+  --px-dark-400: 168 139 109;
+  --px-dark-500: 136 112 86;
+  --px-dark-600: 106 85 64;
+  --px-dark-700: 76 60 45;
+  --px-dark-800: 52 40 30;
+  --px-dark-900: 37 27 20;
+  --px-dark-950: 23 15 10;
+
+  /* Pixel chrome */
+  --px-shadow: 58 42 30;
+  --px-grid: 148 110 70;
+  --px-selection: 226 112 58;
+}
+
+.dark {
+  /* Brand gets a touch brighter on dark surfaces */
+  --px-primary-50: 254 243 233;
+  --px-primary-100: 253 230 211;
+  --px-primary-200: 251 211 181;
+  --px-primary-300: 248 185 143;
+  --px-primary-400: 245 160 107;
+  --px-primary-500: 240 135 75;
+  --px-primary-600: 217 106 53;
+  --px-primary-700: 181 80 42;
+  --px-primary-800: 143 62 34;
+  --px-primary-900: 107 47 28;
+  --px-primary-950: 64 27 16;
+
+  --px-accent-50: 254 249 235;
+  --px-accent-100: 252 240 207;
+  --px-accent-200: 248 226 160;
+  --px-accent-300: 243 210 116;
+  --px-accent-400: 239 189 100;
+  --px-accent-500: 230 168 60;
+  --px-accent-600: 196 135 42;
+  --px-accent-700: 156 104 34;
+  --px-accent-800: 116 78 29;
+  --px-accent-900: 82 56 24;
+  --px-accent-950: 46 31 14;
+
+  --px-shadow: 0 0 0;
+  --px-grid: 240 180 120;
+  --px-selection: 240 135 75;
+}
+
+/* Crisp pixel edges instead of subpixel smoothing */
+html {
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background-color: rgb(var(--px-selection) / 0.3);
+  color: rgb(var(--px-gray-900));
+}
+
+/* Admin shell background: warm 16px pixel grid */
+.pixel-admin-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgb(var(--px-grid) / 0.13) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(var(--px-grid) / 0.13) 1px, transparent 1px);
+  background-size: 16px 16px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 65%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 65%, transparent 100%);
+}
+
+/* Hard pixel focus ring for keyboard users */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid rgb(var(--px-primary-500) / 0.8);
+  outline-offset: 2px;
+}

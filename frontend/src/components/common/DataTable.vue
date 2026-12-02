@@ -59,7 +59,7 @@
           <div v-if="selectable" class="flex justify-end">
             <input
               type="checkbox"
-              class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500 dark:border-dark-600 dark:bg-dark-800"
+              class="h-4 w-4 rounded border-gray-300 accent-primary-600 text-primary-600 focus:ring-primary-500 dark:border-dark-600 dark:bg-dark-800"
               :checked="isRowSelected(row, index)"
               :aria-label="getRowSelectionLabel(row, index)"
               data-test="select-row"
@@ -106,10 +106,11 @@
             v-if="selectable"
             scope="col"
             class="sticky-header-cell w-11 min-w-11 px-3 py-3 text-center"
+            :class="{ 'sticky-col sticky-col-left-first': stickyFirstColumn }"
           >
             <input
               type="checkbox"
-              class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500 dark:border-dark-600 dark:bg-dark-800"
+              class="h-4 w-4 rounded border-gray-300 accent-primary-600 text-primary-600 focus:ring-primary-500 dark:border-dark-600 dark:bg-dark-800"
               :checked="allVisibleSelected"
               :indeterminate="someVisibleSelected"
               :aria-label="t('common.selectAll')"
@@ -169,7 +170,11 @@
       <tbody class="table-body divide-y divide-gray-200 bg-white dark:divide-dark-700 dark:bg-dark-900">
         <!-- Loading skeleton -->
         <tr v-if="loading" v-for="i in 5" :key="i">
-          <td v-if="selectable" class="w-11 min-w-11 px-3 py-4">
+            <td
+              v-if="selectable"
+              class="w-11 min-w-11 px-3 py-4"
+              :class="{ 'sticky-col sticky-col-left-first': stickyFirstColumn }"
+            >
             <div class="mx-auto h-4 w-4 animate-pulse rounded bg-gray-200 dark:bg-dark-700"></div>
           </td>
           <td v-for="column in columns" :key="column.key" :class="['whitespace-nowrap py-4', getAdaptivePaddingClass()]">
@@ -213,17 +218,22 @@
             :data-row-id="resolveRowKey(item.row, item.index)"
             :data-index="item.index"
             :ref="item.measure ? measureElement : undefined"
-            class="hover:bg-gray-50 dark:hover:bg-dark-800"
+            class="hover:bg-primary-50 dark:hover:bg-dark-800/50"
             :class="{
               'cursor-pointer': clickableRows,
               'bg-primary-50/40 dark:bg-primary-900/10': selectable && isRowSelected(item.row, item.index)
             }"
+            :data-selected="selectable && isRowSelected(item.row, item.index) ? 'true' : 'false'"
             @click="clickableRows && emit('rowClick', item.row)"
           >
-            <td v-if="selectable" class="w-11 min-w-11 px-3 py-4 text-center">
+            <td
+              v-if="selectable"
+              class="w-11 min-w-11 px-3 py-4 text-center"
+              :class="{ 'sticky-col sticky-col-left-first': stickyFirstColumn }"
+            >
               <input
                 type="checkbox"
-                class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500 dark:border-dark-600 dark:bg-dark-800"
+                class="h-4 w-4 rounded border-gray-300 accent-primary-600 text-primary-600 focus:ring-primary-500 dark:border-dark-600 dark:bg-dark-800"
                 :checked="isRowSelected(item.row, item.index)"
                 :aria-label="getRowSelectionLabel(item.row, item.index)"
                 data-test="select-row"
@@ -857,18 +867,19 @@ const getStickyColumnClass = (column: Column, index: number) => {
   const classes: string[] = []
 
   if (props.stickyFirstColumn) {
-    // 如果第一列是勾选列，固定前两列（勾选+名称）
+    // 有勾选列时，数据首列要偏移一个勾选列宽度；勾选列本身的 sticky 类在模板中单独声明
     if (hasSelectColumn.value) {
       if (index === 0) {
         classes.push('sticky-col sticky-col-left-first')
       } else if (index === 1) {
         classes.push('sticky-col sticky-col-left-second')
       }
-    } else {
-      // 否则只固定第一列
+    } else if (props.selectable) {
       if (index === 0) {
-        classes.push('sticky-col sticky-col-left')
+        classes.push('sticky-col sticky-col-left-second')
       }
+    } else if (index === 0) {
+      classes.push('sticky-col sticky-col-left')
     }
   }
 
@@ -953,7 +964,7 @@ defineExpose({
 <style scoped>
 /* 表格横向滚动 */
 .table-wrapper {
-  --select-col-width: 52px; /* 勾选列宽度：px-6 (24px*2) + checkbox (16px) */
+  --select-col-width: 44px; /* 勾选列宽度：w-11 */
   position: relative;
   overflow-x: auto;
   overflow-y: auto;
@@ -967,11 +978,11 @@ defineExpose({
   position: sticky;
   top: 0;
   z-index: 200;
-  background-color: rgb(249 250 251);
+  background-color: rgb(var(--px-gray-100));
 }
 
 .dark .table-wrapper .table-header {
-  background-color: rgb(31 41 55);
+  background-color: rgb(var(--px-dark-900));
 }
 
 /* 表体保持在表头下方 */
@@ -985,11 +996,11 @@ defineExpose({
   position: sticky;
   top: 0;
   z-index: 210; /* 必须高于所有表体内容 */
-  background-color: rgb(249 250 251);
+  background-color: rgb(var(--px-gray-100));
 }
 
 .dark .sticky-header-cell {
-  background-color: rgb(31 41 55);
+  background-color: rgb(var(--px-dark-900));
 }
 
 /* Sticky 列基础样式 */
@@ -1025,20 +1036,29 @@ defineExpose({
 
 /* 表体 sticky 列背景 */
 tbody .sticky-col {
-  background-color: white;
+  background-color: rgb(var(--px-white));
 }
 
 .dark tbody .sticky-col {
-  background-color: rgb(17 24 39);
+  background-color: rgb(var(--px-dark-900));
 }
 
 /* hover 状态保持 */
 tbody tr:hover .sticky-col {
-  background-color: rgb(249 250 251);
+  background-color: rgb(var(--px-primary-50));
 }
 
 .dark tbody tr:hover .sticky-col {
-  background-color: rgb(31 41 55);
+  background-color: rgb(var(--px-dark-800));
+}
+
+/* 选中行的固定列保持选中底色 */
+tbody tr[data-selected='true'] .sticky-col {
+  background-color: rgb(var(--px-primary-50));
+}
+
+.dark tbody tr[data-selected='true'] .sticky-col {
+  background-color: rgb(var(--px-dark-800));
 }
 
 /* 阴影只在可滚动时显示 */

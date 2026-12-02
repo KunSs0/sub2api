@@ -90,109 +90,64 @@
     </footer>
   </div>
 
-  <!-- Default Home Page -->
-  <div
-    v-else
-    class="relative flex min-h-screen flex-col overflow-hidden bg-gradient-to-br from-gray-50 via-primary-50/30 to-gray-100 dark:from-dark-950 dark:via-dark-900 dark:to-dark-950"
-  >
-    <!-- Background Decorations -->
-    <div class="pointer-events-none absolute inset-0 overflow-hidden">
-      <div
-        class="absolute -right-40 -top-40 h-96 w-96 rounded-full bg-primary-400/20 blur-3xl"
-      ></div>
-      <div
-        class="absolute -bottom-40 -left-40 h-96 w-96 rounded-full bg-primary-500/15 blur-3xl"
-      ></div>
-      <div
-        class="absolute left-1/3 top-1/4 h-72 w-72 rounded-full bg-primary-300/10 blur-3xl"
-      ></div>
-      <div
-        class="absolute bottom-1/4 right-1/4 h-64 w-64 rounded-full bg-primary-400/10 blur-3xl"
-      ></div>
-      <div
-        class="absolute inset-0 bg-[linear-gradient(rgba(20,184,166,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(20,184,166,0.03)_1px,transparent_1px)] bg-[size:64px_64px]"
-      ></div>
-    </div>
+  <!-- Default Home Page - Warm Pixel Grid -->
+  <div v-else class="pixel-home min-h-screen" :class="{ 'pixel-dark': isDark }">
+    <div class="pixel-grid-bg" aria-hidden="true"></div>
+    <div class="pixel-blocks pixel-blocks-a" aria-hidden="true"></div>
+    <div class="pixel-blocks pixel-blocks-b" aria-hidden="true"></div>
 
     <!-- Header -->
-    <header class="relative z-20 px-6 py-4">
-      <nav class="mx-auto flex max-w-6xl items-center justify-between">
-        <!-- Logo -->
-        <div class="flex items-center">
-          <div class="h-10 w-10 overflow-hidden rounded-xl shadow-md">
-            <img :src="siteLogo || '/logo.svg'" alt="Logo" class="h-full w-full object-contain" />
-          </div>
-        </div>
+    <header class="pixel-header">
+      <nav class="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <router-link to="/" class="pixel-brand">
+          <span class="pixel-logo">
+            <img :src="siteLogo || '/logo.svg'" alt="Logo" />
+          </span>
+          <span class="pixel-brand-name">{{ siteName }}</span>
+        </router-link>
 
-        <!-- Nav Actions -->
-        <div class="flex items-center gap-3">
-          <!-- Language Switcher -->
-          <LocaleSwitcher />
+        <div class="flex items-center justify-end gap-2">
+          <LocaleSwitcher class="pixel-locale" />
 
-          <!-- Doc Link -->
           <a
             v-if="docUrl"
             :href="docUrl"
             target="_blank"
             rel="noopener noreferrer"
-            class="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:text-dark-400 dark:hover:bg-dark-800 dark:hover:text-white"
+            class="pixel-icon-btn hidden sm:inline-flex"
             :title="t('home.viewDocs')"
           >
-            <Icon name="book" size="md" />
+            <PixelIcon name="book" :size="16" />
           </a>
 
-          <!-- Model Plaza Link -->
           <router-link
             v-if="showModelPlazaEntry"
             to="/model-plaza"
-            class="inline-flex items-center gap-1.5 rounded-lg p-2 text-sm text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:text-dark-400 dark:hover:bg-dark-800 dark:hover:text-white"
+            class="pixel-icon-btn hidden sm:inline-flex"
             :title="t('nav.modelPlaza')"
           >
-            <Icon name="grid" size="md" />
-            <span class="hidden sm:inline">{{ t('nav.modelPlaza') }}</span>
+            <PixelIcon name="grid" :size="16" />
+            <span class="hidden md:inline">{{ t('nav.modelPlaza') }}</span>
           </router-link>
 
-          <!-- Theme Toggle -->
           <button
-            @click="toggleTheme"
-            class="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:text-dark-400 dark:hover:bg-dark-800 dark:hover:text-white"
+            type="button"
+            class="pixel-icon-btn"
             :title="isDark ? t('home.switchToLight') : t('home.switchToDark')"
+            @click="toggleTheme"
           >
-            <Icon v-if="isDark" name="sun" size="md" />
-            <Icon v-else name="moon" size="md" />
+            <PixelIcon :name="isDark ? 'sun' : 'moon'" :size="16" />
           </button>
 
-          <!-- Login / Dashboard Button -->
           <router-link
             v-if="isAuthenticated"
             :to="dashboardPath"
-            class="inline-flex items-center gap-1.5 rounded-full bg-gray-900 py-1 pl-1 pr-2.5 transition-colors hover:bg-gray-800 dark:bg-gray-800 dark:hover:bg-gray-700"
+            class="pixel-btn pixel-btn-primary pixel-btn-compact"
           >
-            <span
-              class="flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-br from-primary-400 to-primary-600 text-[10px] font-semibold text-white"
-            >
-              {{ userInitial }}
-            </span>
-            <span class="text-xs font-medium text-white">{{ t('home.dashboard') }}</span>
-            <svg
-              class="h-3 w-3 text-gray-400"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25"
-              />
-            </svg>
+            <span class="pixel-avatar">{{ userInitial || '>' }}</span>
+            <span class="hidden sm:inline">{{ t('home.dashboard') }}</span>
           </router-link>
-          <router-link
-            v-else
-            to="/login"
-            class="inline-flex items-center rounded-full bg-gray-900 px-3 py-1 text-xs font-medium text-white transition-colors hover:bg-gray-800 dark:bg-gray-800 dark:hover:bg-gray-700"
-          >
+          <router-link v-else to="/login" class="pixel-btn pixel-btn-primary pixel-btn-compact">
             {{ t('home.login') }}
           </router-link>
         </div>
@@ -200,293 +155,167 @@
     </header>
 
     <!-- Main Content -->
-    <main class="relative z-10 flex-1 px-6 py-16">
-      <div class="mx-auto max-w-6xl">
-        <!-- Hero Section - Left/Right Layout -->
-        <div class="mb-12 flex flex-col items-center justify-between gap-12 lg:flex-row lg:gap-16">
-          <!-- Left: Text Content -->
-          <div class="flex-1 text-center lg:text-left">
-            <h1
-              class="mb-4 text-4xl font-bold text-gray-900 dark:text-white md:text-5xl lg:text-6xl"
-            >
-              {{ siteName }}
-            </h1>
-            <p class="mb-8 text-lg text-gray-600 dark:text-dark-300 md:text-xl">
-              {{ siteSubtitle }}
-            </p>
-
-            <!-- CTA Button -->
-            <div>
-              <router-link
-                :to="isAuthenticated ? dashboardPath : '/login'"
-                class="btn btn-primary px-8 py-3 text-base shadow-lg shadow-primary-500/30"
-              >
-                {{ isAuthenticated ? t('home.goToDashboard') : t('home.getStarted') }}
-                <Icon name="arrowRight" size="md" class="ml-2" :stroke-width="2" />
-              </router-link>
-            </div>
+    <main class="relative z-10 mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
+      <!-- Hero -->
+      <section class="pixel-hero">
+        <div class="min-w-0">
+          <div class="pixel-eyebrow">
+            <span class="pixel-blink"></span>
+            <span>{{ t('home.heroSubtitle') }}</span>
           </div>
 
-          <!-- Right: Terminal Animation -->
-          <div class="flex flex-1 justify-center lg:justify-end">
-            <div class="terminal-container">
-              <div class="terminal-window">
-                <!-- Window header -->
-                <div class="terminal-header">
-                  <div class="terminal-buttons">
-                    <span class="btn-close"></span>
-                    <span class="btn-minimize"></span>
-                    <span class="btn-maximize"></span>
-                  </div>
-                  <span class="terminal-title">terminal</span>
-                </div>
-                <!-- Terminal content -->
-                <div class="terminal-body">
-                  <div class="code-line line-1">
-                    <span class="code-prompt">$</span>
-                    <span class="code-cmd">curl</span>
-                    <span class="code-flag">-X POST</span>
-                    <span class="code-url">/v1/messages</span>
-                  </div>
-                  <div class="code-line line-2">
-                    <span class="code-comment"># Routing to upstream...</span>
-                  </div>
-                  <div class="code-line line-3">
-                    <span class="code-success">200 OK</span>
-                    <span class="code-response">{ "content": "Hello!" }</span>
-                  </div>
-                  <div class="code-line line-4">
-                    <span class="code-prompt">$</span>
-                    <span class="cursor"></span>
-                  </div>
-                </div>
+          <h1 class="pixel-title">{{ siteName }}</h1>
+          <p class="pixel-subtitle">{{ siteSubtitle }}</p>
+
+          <div class="mt-8 flex flex-wrap items-center gap-3">
+            <router-link
+              :to="isAuthenticated ? dashboardPath : '/login'"
+              class="pixel-btn pixel-btn-primary pixel-btn-lg"
+            >
+              {{ isAuthenticated ? t('home.goToDashboard') : t('home.getStarted') }}
+              <PixelIcon name="arrowRight" :size="16" />
+            </router-link>
+            <a
+              v-if="docUrl"
+              :href="docUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="pixel-btn pixel-btn-ghost pixel-btn-lg"
+            >
+              <PixelIcon name="book" :size="16" />
+              {{ t('home.viewDocs') }}
+            </a>
+          </div>
+
+          <div class="pixel-tags">
+            <span class="pixel-tag">
+              <PixelIcon name="bolt" :size="12" />
+              {{ t('home.tags.subscriptionToApi') }}
+            </span>
+            <span class="pixel-tag">
+              <PixelIcon name="shield" :size="12" />
+              {{ t('home.tags.stickySession') }}
+            </span>
+            <span class="pixel-tag">
+              <PixelIcon name="coin" :size="12" />
+              {{ t('home.tags.realtimeBilling') }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Pixel terminal -->
+        <div class="pixel-terminal-wrap terminal-container">
+          <div class="pixel-terminal">
+            <div class="pixel-terminal-bar">
+              <span class="pixel-dot pixel-dot-rust"></span>
+              <span class="pixel-dot pixel-dot-honey"></span>
+              <span class="pixel-dot pixel-dot-olive"></span>
+              <span class="pixel-terminal-title">gateway.exe</span>
+            </div>
+            <div class="pixel-terminal-body">
+              <div
+                v-for="(line, index) in terminalLines"
+                :key="index"
+                class="pixel-code-line"
+                :style="{ animationDelay: `${0.2 + index * 0.45}s` }"
+              >
+                <span
+                  v-for="(segment, segmentIndex) in line"
+                  :key="segmentIndex"
+                  :class="`pixel-code-${segment.tone}`"
+                  >{{ segment.text }}</span
+                >
+              </div>
+              <div
+                class="pixel-code-line"
+                :style="{ animationDelay: `${0.2 + terminalLines.length * 0.45}s` }"
+              >
+                <span class="pixel-code-prompt">$</span>
+                <span class="pixel-cursor"></span>
               </div>
             </div>
           </div>
         </div>
+      </section>
 
-        <!-- Feature Tags - Centered -->
-        <div class="mb-12 flex flex-wrap items-center justify-center gap-4 md:gap-6">
-          <div
-            class="inline-flex items-center gap-2.5 rounded-full border border-gray-200/50 bg-white/80 px-5 py-2.5 shadow-sm backdrop-blur-sm dark:border-dark-700/50 dark:bg-dark-800/80"
-          >
-            <Icon name="swap" size="sm" class="text-primary-500" />
-            <span class="text-sm font-medium text-gray-700 dark:text-dark-200">{{
-              t('home.tags.subscriptionToApi')
-            }}</span>
+      <!-- Features -->
+      <section class="pixel-features">
+        <article class="pixel-card">
+          <div class="pixel-card-icon pixel-icon-orange">
+            <PixelIcon name="bolt" :size="24" />
           </div>
-          <div
-            class="inline-flex items-center gap-2.5 rounded-full border border-gray-200/50 bg-white/80 px-5 py-2.5 shadow-sm backdrop-blur-sm dark:border-dark-700/50 dark:bg-dark-800/80"
-          >
-            <Icon name="shield" size="sm" class="text-primary-500" />
-            <span class="text-sm font-medium text-gray-700 dark:text-dark-200">{{
-              t('home.tags.stickySession')
-            }}</span>
+          <h2 class="pixel-card-title">{{ t('home.features.unifiedGateway') }}</h2>
+          <p class="pixel-card-text">{{ t('home.features.unifiedGatewayDesc') }}</p>
+        </article>
+
+        <article class="pixel-card">
+          <div class="pixel-card-icon pixel-icon-honey">
+            <PixelIcon name="shield" :size="24" />
           </div>
-          <div
-            class="inline-flex items-center gap-2.5 rounded-full border border-gray-200/50 bg-white/80 px-5 py-2.5 shadow-sm backdrop-blur-sm dark:border-dark-700/50 dark:bg-dark-800/80"
-          >
-            <Icon name="chart" size="sm" class="text-primary-500" />
-            <span class="text-sm font-medium text-gray-700 dark:text-dark-200">{{
-              t('home.tags.realtimeBilling')
-            }}</span>
+          <h2 class="pixel-card-title">{{ t('home.features.multiAccount') }}</h2>
+          <p class="pixel-card-text">{{ t('home.features.multiAccountDesc') }}</p>
+        </article>
+
+        <article class="pixel-card">
+          <div class="pixel-card-icon pixel-icon-olive">
+            <PixelIcon name="coin" :size="24" />
           </div>
+          <h2 class="pixel-card-title">{{ t('home.features.balanceQuota') }}</h2>
+          <p class="pixel-card-text">{{ t('home.features.balanceQuotaDesc') }}</p>
+        </article>
+      </section>
+
+      <!-- Supported providers -->
+      <section class="pixel-providers">
+        <div class="pixel-section-head">
+          <h2 class="pixel-section-title">{{ t('home.providers.title') }}</h2>
+          <p class="pixel-section-sub">{{ t('home.providers.description') }}</p>
         </div>
 
-        <!-- Features Grid -->
-        <div class="mb-12 grid gap-6 md:grid-cols-3">
-          <!-- Feature 1: Unified Gateway -->
-          <div
-            class="group rounded-2xl border border-gray-200/50 bg-white/60 p-6 backdrop-blur-sm transition-all duration-300 hover:shadow-xl hover:shadow-primary-500/10 dark:border-dark-700/50 dark:bg-dark-800/60"
-          >
-            <div
-              class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 shadow-lg shadow-blue-500/30 transition-transform group-hover:scale-110"
-            >
-              <Icon name="server" size="lg" class="text-white" />
-            </div>
-            <h3 class="mb-2 text-lg font-semibold text-gray-900 dark:text-white">
-              {{ t('home.features.unifiedGateway') }}
-            </h3>
-            <p class="text-sm leading-relaxed text-gray-600 dark:text-dark-400">
-              {{ t('home.features.unifiedGatewayDesc') }}
-            </p>
+        <div class="pixel-provider-list">
+          <div v-for="provider in providers" :key="provider.tone" class="pixel-provider">
+            <span class="pixel-provider-logo" :class="`pixel-provider-${provider.tone}`">
+              {{ provider.initial }}
+            </span>
+            <span class="pixel-provider-name">{{ provider.name }}</span>
+            <span class="pixel-badge">{{ t('home.providers.supported') }}</span>
           </div>
 
-          <!-- Feature 2: Account Pool -->
-          <div
-            class="group rounded-2xl border border-gray-200/50 bg-white/60 p-6 backdrop-blur-sm transition-all duration-300 hover:shadow-xl hover:shadow-primary-500/10 dark:border-dark-700/50 dark:bg-dark-800/60"
-          >
-            <div
-              class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-primary-600 shadow-lg shadow-primary-500/30 transition-transform group-hover:scale-110"
-            >
-              <svg
-                class="h-6 w-6 text-white"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-width="1.5"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z"
-                />
-              </svg>
-            </div>
-            <h3 class="mb-2 text-lg font-semibold text-gray-900 dark:text-white">
-              {{ t('home.features.multiAccount') }}
-            </h3>
-            <p class="text-sm leading-relaxed text-gray-600 dark:text-dark-400">
-              {{ t('home.features.multiAccountDesc') }}
-            </p>
-          </div>
-
-          <!-- Feature 3: Billing & Quota -->
-          <div
-            class="group rounded-2xl border border-gray-200/50 bg-white/60 p-6 backdrop-blur-sm transition-all duration-300 hover:shadow-xl hover:shadow-primary-500/10 dark:border-dark-700/50 dark:bg-dark-800/60"
-          >
-            <div
-              class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-purple-500 to-purple-600 shadow-lg shadow-purple-500/30 transition-transform group-hover:scale-110"
-            >
-              <svg
-                class="h-6 w-6 text-white"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-width="1.5"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z"
-                />
-              </svg>
-            </div>
-            <h3 class="mb-2 text-lg font-semibold text-gray-900 dark:text-white">
-              {{ t('home.features.balanceQuota') }}
-            </h3>
-            <p class="text-sm leading-relaxed text-gray-600 dark:text-dark-400">
-              {{ t('home.features.balanceQuotaDesc') }}
-            </p>
+          <div class="pixel-provider pixel-provider-soon">
+            <span class="pixel-provider-logo pixel-provider-more">+</span>
+            <span class="pixel-provider-name">{{ t('home.providers.more') }}</span>
+            <span class="pixel-badge pixel-badge-muted">{{ t('home.providers.soon') }}</span>
           </div>
         </div>
+      </section>
 
-        <!-- Supported Providers -->
-        <div class="mb-8 text-center">
-          <h2 class="mb-3 text-2xl font-bold text-gray-900 dark:text-white">
-            {{ t('home.providers.title') }}
-          </h2>
-          <p class="text-sm text-gray-600 dark:text-dark-400">
-            {{ t('home.providers.description') }}
-          </p>
+      <!-- CTA -->
+      <section class="pixel-cta">
+        <div class="min-w-0">
+          <h2 class="pixel-cta-title">{{ t('home.cta.title') }}</h2>
+          <p class="pixel-cta-text">{{ t('home.cta.description') }}</p>
         </div>
-
-        <div class="mb-16 flex flex-wrap items-center justify-center gap-4">
-          <!-- Claude - Supported -->
-          <div
-            class="flex items-center gap-2 rounded-xl border border-primary-200 bg-white/60 px-5 py-3 ring-1 ring-primary-500/20 backdrop-blur-sm dark:border-primary-800 dark:bg-dark-800/60"
-          >
-            <div
-              class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-orange-400 to-orange-500"
-            >
-              <span class="text-xs font-bold text-white">C</span>
-            </div>
-            <span class="text-sm font-medium text-gray-700 dark:text-dark-200">{{ t('home.providers.claude') }}</span>
-            <span
-              class="rounded bg-primary-100 px-1.5 py-0.5 text-[10px] font-medium text-primary-600 dark:bg-primary-900/30 dark:text-primary-400"
-              >{{ t('home.providers.supported') }}</span
-            >
-          </div>
-          <!-- GPT - Supported -->
-          <div
-            class="flex items-center gap-2 rounded-xl border border-primary-200 bg-white/60 px-5 py-3 ring-1 ring-primary-500/20 backdrop-blur-sm dark:border-primary-800 dark:bg-dark-800/60"
-          >
-            <div
-              class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-green-500 to-green-600"
-            >
-              <span class="text-xs font-bold text-white">G</span>
-            </div>
-            <span class="text-sm font-medium text-gray-700 dark:text-dark-200">GPT</span>
-            <span
-              class="rounded bg-primary-100 px-1.5 py-0.5 text-[10px] font-medium text-primary-600 dark:bg-primary-900/30 dark:text-primary-400"
-              >{{ t('home.providers.supported') }}</span
-            >
-          </div>
-          <!-- Gemini - Supported -->
-          <div
-            class="flex items-center gap-2 rounded-xl border border-primary-200 bg-white/60 px-5 py-3 ring-1 ring-primary-500/20 backdrop-blur-sm dark:border-primary-800 dark:bg-dark-800/60"
-          >
-            <div
-              class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-blue-600"
-            >
-              <span class="text-xs font-bold text-white">G</span>
-            </div>
-            <span class="text-sm font-medium text-gray-700 dark:text-dark-200">{{ t('home.providers.gemini') }}</span>
-            <span
-              class="rounded bg-primary-100 px-1.5 py-0.5 text-[10px] font-medium text-primary-600 dark:bg-primary-900/30 dark:text-primary-400"
-              >{{ t('home.providers.supported') }}</span
-            >
-          </div>
-          <!-- Antigravity - Supported -->
-          <div
-            class="flex items-center gap-2 rounded-xl border border-primary-200 bg-white/60 px-5 py-3 ring-1 ring-primary-500/20 backdrop-blur-sm dark:border-primary-800 dark:bg-dark-800/60"
-          >
-            <div
-              class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-rose-500 to-pink-600"
-            >
-              <span class="text-xs font-bold text-white">A</span>
-            </div>
-            <span class="text-sm font-medium text-gray-700 dark:text-dark-200">{{ t('home.providers.antigravity') }}</span>
-            <span
-              class="rounded bg-primary-100 px-1.5 py-0.5 text-[10px] font-medium text-primary-600 dark:bg-primary-900/30 dark:text-primary-400"
-              >{{ t('home.providers.supported') }}</span
-            >
-          </div>
-          <!-- More - Coming Soon -->
-          <div
-            class="flex items-center gap-2 rounded-xl border border-gray-200/50 bg-white/40 px-5 py-3 opacity-60 backdrop-blur-sm dark:border-dark-700/50 dark:bg-dark-800/40"
-          >
-            <div
-              class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-gray-500 to-gray-600"
-            >
-              <span class="text-xs font-bold text-white">+</span>
-            </div>
-            <span class="text-sm font-medium text-gray-700 dark:text-dark-200">{{ t('home.providers.more') }}</span>
-            <span
-              class="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-500 dark:bg-dark-700 dark:text-dark-400"
-              >{{ t('home.providers.soon') }}</span
-            >
-          </div>
-        </div>
-      </div>
+        <router-link
+          :to="isAuthenticated ? dashboardPath : '/register'"
+          class="pixel-btn pixel-btn-cta pixel-btn-lg"
+        >
+          {{ isAuthenticated ? t('home.goToDashboard') : t('home.cta.button') }}
+          <PixelIcon name="arrowRight" :size="16" />
+        </router-link>
+      </section>
     </main>
 
     <!-- Footer -->
-    <footer class="relative z-10 border-t border-gray-200/50 px-6 py-8 dark:border-dark-800/50">
-      <div
-        class="mx-auto flex max-w-6xl flex-col items-center justify-center gap-4 text-center sm:flex-row sm:text-left"
-      >
-        <p class="text-sm text-gray-500 dark:text-dark-400">
+    <footer class="pixel-footer">
+      <div class="pixel-footer-inner">
+        <p class="m-0">
           &copy; {{ currentYear }} {{ siteName }}. {{ t('home.footer.allRightsReserved') }}
         </p>
         <div class="flex items-center gap-4">
-          <a
-            v-if="docUrl"
-            :href="docUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-dark-400 dark:hover:text-white"
-          >
+          <a v-if="docUrl" :href="docUrl" target="_blank" rel="noopener noreferrer">
             {{ t('home.docs') }}
           </a>
-          <a
-            :href="githubUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-dark-400 dark:hover:text-white"
-          >
-            GitHub
-          </a>
+          <a :href="githubUrl" target="_blank" rel="noopener noreferrer">GitHub</a>
         </div>
       </div>
     </footer>
@@ -499,6 +328,7 @@ import { useI18n } from 'vue-i18n'
 import { useAuthStore, useAppStore } from '@/stores'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
 import Icon from '@/components/icons/Icon.vue'
+import PixelIcon from '@/components/icons/PixelIcon.vue'
 import { sanitizeUrl } from '@/utils/url'
 import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
 
@@ -548,6 +378,30 @@ const userInitial = computed(() => {
 // Current year for footer
 const currentYear = computed(() => new Date().getFullYear())
 
+// Terminal demo lines (decorative, not translated)
+type TerminalTone = 'prompt' | 'cmd' | 'flag' | 'url' | 'comment' | 'success' | 'response'
+const terminalLines: Array<Array<{ text: string; tone: TerminalTone }>> = [
+  [
+    { text: '$', tone: 'prompt' },
+    { text: 'curl', tone: 'cmd' },
+    { text: '-X POST', tone: 'flag' },
+    { text: '/v1/messages', tone: 'url' },
+  ],
+  [{ text: '# routing to upstream...', tone: 'comment' }],
+  [
+    { text: '200 OK', tone: 'success' },
+    { text: '{ "content": "Hello!" }', tone: 'response' },
+  ],
+]
+
+// Provider badges
+const providers = computed(() => [
+  { name: t('home.providers.claude'), initial: 'C', tone: 'claude' },
+  { name: 'GPT', initial: 'G', tone: 'gpt' },
+  { name: t('home.providers.gemini'), initial: 'G', tone: 'gemini' },
+  { name: t('home.providers.antigravity'), initial: 'A', tone: 'antigravity' },
+])
+
 // Toggle theme
 function toggleTheme() {
   isDark.value = !isDark.value
@@ -581,103 +435,709 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* Terminal Container */
-.terminal-container {
+/* ---------- Warm pixel design tokens ---------- */
+.pixel-home {
+  --px-paper: #f8efdd;
+  --px-paper-2: #f1e3c9;
+  --px-card: #fffaf0;
+  --px-ink: #35241a;
+  --px-ink-soft: #715944;
+  --px-line: #3a2a1e;
+  --px-line-soft: rgba(58, 42, 30, 0.3);
+  --px-grid: rgba(122, 86, 52, 0.16);
+  --px-orange: #e2703a;
+  --px-orange-deep: #c4512b;
+  --px-honey: #f0b13f;
+  --px-olive: #7d8b3c;
+  --px-rust: #b8432f;
+  --px-cream: #fffaf0;
+  --px-shadow: rgba(58, 42, 30, 0.92);
+  --px-title-shadow: rgba(226, 112, 58, 0.38);
+  --px-terminal: #2b1d15;
+  --px-terminal-bar: #3b281d;
+  --px-cta-bg: #f0b13f;
+  --px-cta-ink: #35241a;
+  --px-dark-ink: #35241a;
+
   position: relative;
-  display: inline-block;
-}
-
-/* Terminal Window */
-.terminal-window {
-  width: 420px;
-  background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
-  border-radius: 14px;
-  box-shadow:
-    0 25px 50px -12px rgba(0, 0, 0, 0.4),
-    0 0 0 1px rgba(255, 255, 255, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
   overflow: hidden;
-  transform: perspective(1000px) rotateX(2deg) rotateY(-2deg);
-  transition: transform 0.3s ease;
+  background-color: var(--px-paper);
+  color: var(--px-ink);
+  font-family: 'Fusion Pixel', ui-monospace, SFMono-Regular, Menlo, Consolas, 'PingFang SC', monospace;
+  font-synthesis: none;
+  -webkit-font-smoothing: none;
 }
 
-.terminal-window:hover {
-  transform: perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(-4px);
+.pixel-home.pixel-dark {
+  --px-paper: #1b1310;
+  --px-paper-2: #221813;
+  --px-card: #2b2019;
+  --px-ink: #f4e5ce;
+  --px-ink-soft: #c3a88c;
+  --px-line: #0e0906;
+  --px-line-soft: rgba(244, 229, 206, 0.26);
+  --px-grid: rgba(240, 177, 63, 0.1);
+  --px-orange: #f0874b;
+  --px-orange-deep: #e2703a;
+  --px-honey: #f0b13f;
+  --px-olive: #a3b45a;
+  --px-rust: #d9614a;
+  --px-cream: #fff3df;
+  --px-shadow: rgba(0, 0, 0, 0.85);
+  --px-title-shadow: rgba(240, 135, 75, 0.4);
+  --px-terminal: #140d09;
+  --px-terminal-bar: #241811;
+  --px-cta-bg: #3a271c;
+  --px-cta-ink: #fff3df;
 }
 
-/* Terminal Header */
-.terminal-header {
-  display: flex;
-  align-items: center;
-  padding: 12px 16px;
-  background: rgba(30, 41, 59, 0.8);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+/* ---------- Background grid & pixel confetti ---------- */
+.pixel-grid-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--px-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--px-grid) 1px, transparent 1px);
+  background-size: 16px 16px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
 }
 
-.terminal-buttons {
-  display: flex;
-  gap: 8px;
-}
-
-.terminal-buttons span {
+.pixel-blocks {
+  position: absolute;
   width: 12px;
   height: 12px;
-  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0.8;
 }
 
-.btn-close {
-  background: #ef4444;
-}
-.btn-minimize {
-  background: #eab308;
-}
-.btn-maximize {
-  background: #22c55e;
-}
-
-.terminal-title {
-  flex: 1;
-  text-align: center;
-  font-size: 12px;
-  font-family: ui-monospace, monospace;
-  color: #64748b;
-  margin-right: 52px;
+.pixel-blocks-a {
+  top: 116px;
+  right: 5%;
+  background: var(--px-honey);
+  box-shadow:
+    16px 0 0 var(--px-honey),
+    0 16px 0 var(--px-orange),
+    16px 16px 0 var(--px-orange),
+    32px 16px 0 var(--px-orange),
+    32px 32px 0 var(--px-honey);
 }
 
-/* Terminal Body */
-.terminal-body {
-  padding: 20px 24px;
-  font-family: ui-monospace, 'Fira Code', monospace;
+.pixel-blocks-b {
+  bottom: 150px;
+  left: 3%;
+  background: var(--px-rust);
+  box-shadow:
+    16px 0 0 var(--px-rust),
+    0 16px 0 var(--px-honey),
+    16px 16px 0 var(--px-honey);
+}
+
+/* ---------- Header ---------- */
+.pixel-header {
+  position: relative;
+  z-index: 20;
+  border-bottom: 3px solid var(--px-line);
+  background: var(--px-paper);
+}
+
+.pixel-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.pixel-logo {
+  display: block;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 4px;
+  border: 3px solid var(--px-line);
+  background: var(--px-cream);
+  box-shadow: 3px 3px 0 var(--px-shadow);
+}
+
+.pixel-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.pixel-brand-name {
+  overflow: hidden;
   font-size: 14px;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Buttons ---------- */
+.pixel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 3px solid var(--px-line);
+  background: var(--px-card);
+  box-shadow: 4px 4px 0 var(--px-shadow);
+  color: var(--px-ink);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 0.12s steps(2, end),
+    box-shadow 0.12s steps(2, end),
+    background-color 0.12s steps(2, end);
+}
+
+.pixel-btn:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--px-shadow);
+}
+
+.pixel-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--px-shadow);
+}
+
+.pixel-btn-primary {
+  background: var(--px-orange);
+  color: var(--px-cream);
+}
+
+.pixel-btn-primary:hover {
+  background: var(--px-orange-deep);
+}
+
+.pixel-btn-ghost {
+  background: transparent;
+}
+
+.pixel-btn-ghost:hover {
+  background: var(--px-card);
+}
+
+.pixel-btn-cta {
+  background: var(--px-cream);
+  color: var(--px-dark-ink);
+}
+
+.pixel-btn-lg {
+  min-height: 52px;
+  padding: 0 20px;
+  font-size: 14px;
+}
+
+.pixel-btn-compact {
+  min-height: 38px;
+  padding: 0 10px;
+}
+
+.pixel-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--px-line);
+  background: var(--px-honey);
+  color: var(--px-dark-ink);
+  font-size: 10px;
+  line-height: 1;
+}
+
+.pixel-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 8px;
+  border: 3px solid var(--px-line);
+  background: var(--px-card);
+  box-shadow: 3px 3px 0 var(--px-shadow);
+  color: var(--px-ink);
+  font-family: inherit;
+  font-size: 12px;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 0.12s steps(2, end),
+    box-shadow 0.12s steps(2, end);
+}
+
+.pixel-icon-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--px-shadow);
+}
+
+.pixel-icon-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 2px 2px 0 var(--px-shadow);
+}
+
+/* Make the shared locale switcher follow the pixel language */
+.pixel-locale {
+  flex: none;
+}
+
+.pixel-locale :deep(button) {
+  min-height: 38px;
+  padding: 0 8px;
+  border: 3px solid var(--px-line);
+  border-radius: 0;
+  background: var(--px-card);
+  box-shadow: 3px 3px 0 var(--px-shadow);
+  color: var(--px-ink);
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.pixel-locale :deep(button:hover) {
+  background: var(--px-paper-2);
+}
+
+.pixel-locale :deep(.absolute) {
+  border: 3px solid var(--px-line);
+  border-radius: 0;
+  background: var(--px-card);
+  box-shadow: 6px 6px 0 var(--px-shadow);
+}
+
+.pixel-locale :deep(.absolute button) {
+  min-height: 34px;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.pixel-locale :deep(.absolute button:hover) {
+  background: var(--px-paper-2);
+}
+
+/* ---------- Hero ---------- */
+.pixel-hero {
+  display: grid;
+  gap: 44px;
+  padding: 56px 0 8px;
+}
+
+.pixel-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 2px solid var(--px-line);
+  background: var(--px-card);
+  box-shadow: 3px 3px 0 var(--px-shadow);
+  color: var(--px-ink-soft);
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.pixel-blink {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--px-orange);
+  animation: pixel-blink 1.1s steps(1, end) infinite;
+}
+
+.pixel-title {
+  margin: 18px 0 0;
+  font-size: clamp(30px, 6vw, 56px);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+  text-shadow: 4px 4px 0 var(--px-title-shadow);
+}
+
+.pixel-subtitle {
+  max-width: 36em;
+  margin: 16px 0 0;
+  color: var(--px-ink-soft);
+  font-size: 16px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.pixel-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 28px;
+}
+
+.pixel-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 2px solid var(--px-line-soft);
+  background: var(--px-card);
+  color: var(--px-ink-soft);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.pixel-tag svg {
+  color: var(--px-orange);
+}
+
+/* ---------- Pixel terminal ---------- */
+.pixel-terminal-wrap {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.pixel-terminal {
+  width: 100%;
+  max-width: 460px;
+  border: 3px solid var(--px-line);
+  background: var(--px-terminal);
+  box-shadow: 8px 8px 0 var(--px-shadow);
+}
+
+.pixel-terminal-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 3px solid var(--px-line);
+  background: var(--px-terminal-bar);
+}
+
+.pixel-dot {
+  width: 8px;
+  height: 8px;
+}
+
+.pixel-dot-rust {
+  background: var(--px-rust);
+}
+
+.pixel-dot-honey {
+  background: var(--px-honey);
+}
+
+.pixel-dot-olive {
+  background: var(--px-olive);
+}
+
+.pixel-terminal-title {
+  margin-left: auto;
+  color: #b99b7d;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+.pixel-terminal-body {
+  padding: 18px 18px 20px;
+  font-size: 12px;
+  line-height: 2.1;
+}
+
+.pixel-code-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+  animation: pixel-line 0.35s steps(3, end) forwards;
+}
+
+.pixel-code-prompt {
+  color: #f0b13f;
+}
+
+.pixel-code-cmd {
+  color: #f0874b;
+}
+
+.pixel-code-flag {
+  color: #e8c07d;
+}
+
+.pixel-code-url {
+  color: #a3b45a;
+}
+
+.pixel-code-comment {
+  color: #a1836b;
+}
+
+.pixel-code-success {
+  padding: 0 6px;
+  border: 2px solid #a3b45a;
+  color: #a3b45a;
+}
+
+.pixel-code-response {
+  color: #f3ddb8;
+}
+
+.pixel-cursor {
+  width: 8px;
+  height: 14px;
+  background: var(--px-orange);
+  animation: pixel-blink 1s steps(1, end) infinite;
+}
+
+/* ---------- Feature cards ---------- */
+.pixel-features {
+  display: grid;
+  gap: 20px;
+  margin-top: 64px;
+}
+
+.pixel-card {
+  padding: 22px;
+  border: 3px solid var(--px-line);
+  background: var(--px-card);
+  box-shadow: 6px 6px 0 var(--px-shadow);
+  transition:
+    transform 0.12s steps(2, end),
+    box-shadow 0.12s steps(2, end);
+}
+
+.pixel-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 9px 9px 0 var(--px-shadow);
+}
+
+.pixel-card-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 16px;
+  border: 3px solid var(--px-line);
+  box-shadow: 3px 3px 0 var(--px-shadow);
+}
+
+.pixel-icon-orange {
+  background: var(--px-orange);
+  color: var(--px-cream);
+}
+
+.pixel-icon-honey {
+  background: var(--px-honey);
+  color: var(--px-dark-ink);
+}
+
+.pixel-icon-olive {
+  background: var(--px-olive);
+  color: var(--px-cream);
+}
+
+.pixel-card-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.pixel-card-text {
+  margin: 8px 0 0;
+  color: var(--px-ink-soft);
+  font-size: 12px;
   line-height: 2;
 }
 
-.code-line {
+/* ---------- Providers ---------- */
+.pixel-providers {
+  margin-top: 64px;
+}
+
+.pixel-section-head {
+  text-align: center;
+}
+
+.pixel-section-title {
+  margin: 0;
+  font-size: clamp(20px, 3vw, 28px);
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.pixel-section-sub {
+  margin: 8px 0 0;
+  color: var(--px-ink-soft);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.pixel-provider-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.pixel-provider {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 3px solid var(--px-line);
+  background: var(--px-card);
+  box-shadow: 4px 4px 0 var(--px-shadow);
+}
+
+.pixel-provider-soon {
+  opacity: 0.72;
+}
+
+.pixel-provider-logo {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--px-line);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.pixel-provider-claude {
+  background: var(--px-orange);
+  color: var(--px-cream);
+}
+
+.pixel-provider-gpt {
+  background: var(--px-olive);
+  color: var(--px-cream);
+}
+
+.pixel-provider-gemini {
+  background: var(--px-honey);
+  color: var(--px-dark-ink);
+}
+
+.pixel-provider-antigravity {
+  background: var(--px-rust);
+  color: var(--px-cream);
+}
+
+.pixel-provider-more {
+  background: var(--px-paper-2);
+  color: var(--px-ink-soft);
+}
+
+.pixel-provider-name {
+  font-size: 12px;
+}
+
+.pixel-badge {
+  padding: 2px 6px;
+  border: 2px solid var(--px-line);
+  background: var(--px-honey);
+  color: var(--px-dark-ink);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.pixel-badge-muted {
+  background: var(--px-paper-2);
+  color: var(--px-ink-soft);
+}
+
+/* ---------- CTA ---------- */
+.pixel-cta {
+  display: flex;
   flex-wrap: wrap;
-  opacity: 0;
-  animation: line-appear 0.5s ease forwards;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 64px 0 8px;
+  padding: 26px;
+  border: 3px solid var(--px-line);
+  background: var(--px-cta-bg);
+  box-shadow: 8px 8px 0 var(--px-shadow);
+  color: var(--px-cta-ink);
 }
 
-.line-1 {
-  animation-delay: 0.3s;
-}
-.line-2 {
-  animation-delay: 1s;
-}
-.line-3 {
-  animation-delay: 1.8s;
-}
-.line-4 {
-  animation-delay: 2.5s;
+.pixel-cta-title {
+  margin: 0;
+  font-size: clamp(18px, 3vw, 24px);
+  font-weight: 400;
+  line-height: 1.6;
 }
 
-@keyframes line-appear {
+.pixel-cta-text {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.9;
+  opacity: 0.85;
+}
+
+/* ---------- Footer ---------- */
+.pixel-footer {
+  position: relative;
+  z-index: 10;
+  padding: 22px 16px;
+  border-top: 3px solid var(--px-line);
+  background: var(--px-paper-2);
+}
+
+.pixel-footer-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 72rem;
+  margin: 0 auto;
+  color: var(--px-ink-soft);
+  font-size: 12px;
+  line-height: 1.8;
+  text-align: center;
+}
+
+.pixel-footer a {
+  color: var(--px-ink);
+  text-decoration: none;
+  border-bottom: 2px solid var(--px-orange);
+}
+
+.pixel-footer a:hover {
+  background: var(--px-orange);
+  color: var(--px-cream);
+}
+
+/* ---------- Motion ---------- */
+@keyframes pixel-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes pixel-line {
   from {
     opacity: 0;
-    transform: translateY(5px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -685,60 +1145,60 @@ onMounted(() => {
   }
 }
 
-.code-prompt {
-  color: #22c55e;
-  font-weight: bold;
-}
-.code-cmd {
-  color: #38bdf8;
-}
-.code-flag {
-  color: #a78bfa;
-}
-.code-url {
-  color: #14b8a6;
-}
-.code-comment {
-  color: #64748b;
-  font-style: italic;
-}
-.code-success {
-  color: #22c55e;
-  background: rgba(34, 197, 94, 0.15);
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-weight: 600;
-}
-.code-response {
-  color: #fbbf24;
+/* ---------- Focus & responsive ---------- */
+.pixel-home :focus-visible {
+  outline: 3px solid var(--px-orange);
+  outline-offset: 3px;
 }
 
-/* Blinking Cursor */
-.cursor {
-  display: inline-block;
-  width: 8px;
-  height: 16px;
-  background: #22c55e;
-  animation: blink 1s step-end infinite;
-}
-
-@keyframes blink {
-  0%,
-  50% {
-    opacity: 1;
+@media (min-width: 640px) {
+  .pixel-brand-name {
+    font-size: 16px;
   }
-  51%,
-  100% {
-    opacity: 0;
+
+  .pixel-footer-inner {
+    flex-direction: row;
+    text-align: left;
   }
 }
 
-/* Dark mode adjustments */
-:deep(.dark) .terminal-window {
-  box-shadow:
-    0 25px 50px -12px rgba(0, 0, 0, 0.6),
-    0 0 0 1px rgba(20, 184, 166, 0.2),
-    0 0 40px rgba(20, 184, 166, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+@media (min-width: 768px) {
+  .pixel-features {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .pixel-hero {
+    grid-template-columns: 1.05fr 0.95fr;
+    align-items: center;
+    gap: 48px;
+    padding: 80px 0 24px;
+  }
+
+  .pixel-terminal-wrap {
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 639px) {
+  .pixel-blocks {
+    display: none;
+  }
+
+  .pixel-cta {
+    padding: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pixel-home *,
+  .pixel-home *::before,
+  .pixel-home *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }
 </style>
