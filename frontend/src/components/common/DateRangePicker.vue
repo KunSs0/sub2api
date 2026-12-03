@@ -323,14 +323,13 @@ onUnmounted(() => {
 
 <style scoped>
 .date-picker-trigger {
-  @apply flex items-center gap-2;
-  @apply rounded-lg px-3 py-2 text-sm;
+  @apply flex items-center gap-2 whitespace-nowrap;
+  @apply border-2 border-gray-900 px-3 py-2 text-sm dark:border-dark-950;
   @apply bg-white dark:bg-dark-800;
-  @apply border border-gray-200 dark:border-dark-600;
   @apply text-gray-700 dark:text-gray-300;
-  @apply transition-all duration-200;
+  @apply shadow-sm transition-all duration-150;
   @apply focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30;
-  @apply hover:border-gray-300 dark:hover:border-dark-500;
+  @apply hover:bg-gray-100 dark:hover:bg-dark-700;
   @apply cursor-pointer;
 }
 
@@ -352,12 +351,11 @@ onUnmounted(() => {
 
 .date-picker-dropdown {
   @apply absolute left-0 z-[100] mt-2;
+  @apply w-[340px] max-w-[calc(100vw-2rem)];
   @apply bg-white dark:bg-dark-800;
-  @apply rounded-xl;
-  @apply border border-gray-200 dark:border-dark-700;
-  @apply shadow-lg shadow-black/10 dark:shadow-black/30;
+  @apply border-[3px] border-gray-900 dark:border-dark-950;
+  @apply shadow-lg;
   @apply overflow-hidden;
-  @apply min-w-[320px];
 }
 
 .date-picker-presets {
@@ -365,19 +363,19 @@ onUnmounted(() => {
 }
 
 .date-picker-preset {
-  @apply rounded-md px-3 py-1.5 text-xs font-medium;
+  @apply whitespace-nowrap px-2 py-1.5 text-xs;
+  @apply border-2 border-transparent;
   @apply text-gray-600 dark:text-gray-400;
   @apply hover:bg-gray-100 dark:hover:bg-dark-700;
   @apply transition-colors duration-150;
 }
 
 .date-picker-preset-active {
-  @apply bg-primary-100 dark:bg-primary-900/30;
-  @apply text-primary-700 dark:text-primary-300;
+  @apply border-gray-900 bg-primary-100 text-primary-700 dark:border-dark-950 dark:bg-primary-900/30 dark:text-primary-300;
 }
 
 .date-picker-divider {
-  @apply border-t border-gray-100 dark:border-dark-700;
+  @apply border-t-2 border-gray-900/15 dark:border-dark-700;
 }
 
 .date-picker-custom {
@@ -385,17 +383,17 @@ onUnmounted(() => {
 }
 
 .date-picker-field {
-  @apply flex-1;
+  @apply min-w-0 flex-1;
 }
 
 .date-picker-label {
-  @apply mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400;
+  @apply mb-1 block text-xs text-gray-500 dark:text-gray-400;
 }
 
 .date-picker-input {
-  @apply w-full rounded-md px-2 py-1.5 text-sm;
+  @apply w-full min-w-0 px-2 py-1.5 font-mono text-xs;
   @apply bg-gray-50 dark:bg-dark-700;
-  @apply border border-gray-200 dark:border-dark-600;
+  @apply border-2 border-gray-300 dark:border-dark-600;
   @apply text-gray-900 dark:text-gray-100;
   @apply focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30;
 }
@@ -418,10 +416,10 @@ onUnmounted(() => {
 }
 
 .date-picker-apply {
-  @apply rounded-lg px-4 py-1.5 text-sm font-medium;
-  @apply bg-primary-600 text-white;
-  @apply hover:bg-primary-700;
-  @apply transition-colors duration-150;
+  @apply border-2 border-gray-900 px-4 py-1.5 text-sm dark:border-dark-950;
+  @apply bg-primary-500 text-white;
+  @apply shadow-sm transition-colors duration-150;
+  @apply hover:bg-primary-600;
 }
 
 /* Dropdown animation */

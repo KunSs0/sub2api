@@ -786,8 +786,13 @@ export default {
 
   // Redeem
   redeem: {
-    title: 'Redeem Code',
-    description: 'Enter your redeem code to add balance or increase concurrency',
+    title: 'Top Up',
+    description: 'Enter a redeem code to top up your balance or add concurrency',
+    buyTitle: 'Buy a Top-Up Card',
+    buyDescription: 'No redeem code yet? Buy one from the card shop, then redeem it here.',
+    buyMain: 'Visit Card Shop',
+    buyCard: 'Buy',
+    buyHint: 'You will receive a code after purchase. Paste it into the redeem box to top up.',
     currentBalance: 'Current Balance',
     concurrency: 'Concurrency',
     requests: 'requests',

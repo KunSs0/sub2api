@@ -174,6 +174,24 @@
     @apply border-red-500 focus:border-red-500 focus:ring-red-500/25;
   }
 
+  /* 日期/时间原生控件用系统等宽字体与 12px，避免像素字体把原生控件撑破 */
+  input[type='date'],
+  input[type='time'],
+  input[type='datetime-local'],
+  input[type='month'],
+  input[type='week'],
+  input[type='date'].input,
+  input[type='time'].input,
+  input[type='datetime-local'].input,
+  input[type='month'].input,
+  input[type='week'].input {
+    font-family: var(--px-input-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+    font-size: 12px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    min-width: 0;
+  }
+
   .input-label {
     @apply mb-1.5 block text-sm text-gray-700 dark:text-gray-300;
   }
@@ -530,7 +548,25 @@
 
   .sidebar-link-active {
     @apply border-gray-900 bg-primary-500 text-white dark:border-dark-950;
-    @apply hover:bg-primary-600 hover:text-white dark:hover:bg-primary-600 dark:hover:text-white;
+  }
+
+  /* 双重类名提高特异性，避免被 .sidebar-link:hover 覆盖 */
+  .sidebar-link.sidebar-link-active {
+    @apply border-gray-900 bg-primary-500 text-white dark:border-dark-950;
+    box-shadow: inset 4px 0 0 0 rgb(var(--px-accent-400));
+  }
+
+  .sidebar-link.sidebar-link-active:hover {
+    @apply bg-primary-600 text-white dark:bg-primary-600 dark:text-white;
+  }
+
+  /* 分组展开、且组内有当前页面时的父级高亮 */
+  .sidebar-link.sidebar-link-group-open {
+    @apply border-primary-300 bg-primary-50 text-primary-700 dark:border-primary-800 dark:bg-primary-900/25 dark:text-primary-200;
+  }
+
+  .sidebar-link.sidebar-link-group-open:hover {
+    @apply bg-primary-100 text-primary-800 dark:bg-primary-900/40 dark:text-primary-100;
   }
 
   .sidebar-section {

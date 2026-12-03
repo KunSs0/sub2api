@@ -790,8 +790,13 @@ export default {
 
   // Redeem
   redeem: {
-    title: '兑换码',
+    title: '充值',
     description: '输入兑换码以充值余额或增加并发数',
+    buyTitle: '购买充值卡',
+    buyDescription: '没有兑换码？可以先去卡网购买，再回到这里兑换。',
+    buyMain: '前往卡网',
+    buyCard: '购买',
+    buyHint: '购买后会收到卡密，粘贴到兑换框即可充值。',
     currentBalance: '当前余额',
     concurrency: '并发数',
     requests: '请求',

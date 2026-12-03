@@ -1,6 +1,8 @@
 <template>
   <AppLayout>
-    <div class="mx-auto max-w-2xl space-y-6">
+    <div class="mx-auto max-w-5xl">
+      <div class="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+        <div class="space-y-6">
       <!-- Current Balance Card -->
       <div class="card overflow-hidden">
         <div class="bg-gradient-to-br from-primary-500 to-primary-600 px-6 py-8 text-center">
@@ -162,6 +164,51 @@
         </div>
       </transition>
 
+      </div>
+
+      <!-- Right column: buy card + info -->
+      <div class="space-y-6">
+        <!-- Buy Card -->
+        <div class="card">
+          <div class="border-b-2 border-gray-900/15 px-6 py-4 dark:border-dark-700">
+            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
+              {{ t('redeem.buyTitle') }}
+            </h2>
+            <p class="mt-1 text-sm text-gray-500 dark:text-dark-400">
+              {{ t('redeem.buyDescription') }}
+            </p>
+          </div>
+          <div class="space-y-4 p-6">
+            <a
+              :href="cardShopUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-primary w-full"
+            >
+              <Icon name="externalLink" size="md" />
+              {{ t('redeem.buyMain') }}
+            </a>
+            <div class="grid grid-cols-3 gap-2">
+              <a
+                v-for="option in cardOptions"
+                :key="option.amount"
+                :href="option.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-secondary flex-col gap-0.5 px-2 py-2.5"
+              >
+                <span class="text-base">¥{{ option.amount }}</span>
+                <span class="text-[10px] text-gray-500 dark:text-dark-400">
+                  {{ t('redeem.buyCard') }}
+                </span>
+              </a>
+            </div>
+            <p class="text-xs leading-relaxed text-gray-500 dark:text-dark-400">
+              {{ t('redeem.buyHint') }}
+            </p>
+          </div>
+        </div>
+
       <!-- Information Card -->
       <div
         class="card border-primary-200 bg-primary-50 dark:border-primary-800/50 dark:bg-primary-900/20"
@@ -197,9 +244,11 @@
           </div>
         </div>
       </div>
+      </div>
+    </div>
 
-      <!-- Recent Activity -->
-      <div class="card">
+    <!-- Recent Activity -->
+    <div class="card mt-6">
         <div class="border-b border-gray-100 px-6 py-4 dark:border-dark-700">
           <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
             {{ t('redeem.recentActivity') }}
@@ -382,6 +431,14 @@ const appStore = useAppStore()
 const subscriptionStore = useSubscriptionStore()
 
 const user = computed(() => authStore.user)
+
+// 卡网购买链接
+const cardShopUrl = 'https://wzyp.cn/shop/FELNYTFJ'
+const cardOptions = [
+  { amount: 1, url: 'https://wzyp.cn/item/qdz662' },
+  { amount: 10, url: 'https://wzyp.cn/item/epxcm3' },
+  { amount: 50, url: 'https://wzyp.cn/item/5sw8f3' },
+]
 
 const redeemCode = ref('')
 const submitting = ref(false)
