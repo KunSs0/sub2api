@@ -17,6 +17,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/pkg/pagination"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/usagestats"
 	"github.com/Wei-Shaw/sub2api/internal/service"
+	"github.com/lib/pq"
 )
 
 const usageLogSelectColumns = "id, user_id, api_key_id, account_id, request_id, model, requested_model, upstream_model, upstream_response_model, upstream_model_mismatch, group_id, subscription_id, input_tokens, output_tokens, cache_creation_tokens, cache_read_tokens, cache_creation_5m_tokens, cache_creation_1h_tokens, image_output_tokens, image_output_cost, image_input_tokens, image_input_cost, input_cost, output_cost, cache_creation_cost, cache_read_cost, total_cost, actual_cost, rate_multiplier, account_rate_multiplier, billing_type, request_type, stream, openai_ws_mode, duration_ms, first_token_ms, user_agent, ip_address, image_count, image_size, image_input_size, image_output_size, image_size_source, image_size_breakdown, video_count, video_resolution, video_duration_seconds, service_tier, reasoning_effort, requested_reasoning_effort, inbound_endpoint, upstream_endpoint, cache_ttl_overridden, long_context_billing_applied, channel_id, model_mapping_chain, billing_tier, billing_mode, account_stats_cost, upstream_request_id, session_id, native_compaction_v2, cache_creation_30m_tokens, cache_creation_12h_tokens, created_at"
@@ -108,6 +109,7 @@ func (r *usageLogRepository) ListWithFilters(ctx context.Context, params paginat
 		conditions = append(conditions, fmt.Sprintf("api_key_id = $%d", len(args)+1))
 		args = append(args, filters.APIKeyID)
 	}
+	conditions, args = appendUsageLogAPIKeyIDSetConditions(conditions, args, filters.IncludeAPIKeyIDs, filters.ExcludeAPIKeyIDs)
 	if filters.AccountID > 0 {
 		conditions = append(conditions, fmt.Sprintf("account_id = $%d", len(args)+1))
 		args = append(args, filters.AccountID)
@@ -159,6 +161,20 @@ func (r *usageLogRepository) ListWithFilters(ctx context.Context, params paginat
 		return nil, nil, err
 	}
 	return logs, page, nil
+}
+
+// appendUsageLogAPIKeyIDSetConditions 按 API Key 集合包含/排除用量记录。
+// 用于「正常使用 / 渠道监控」流量来源筛选：监控流量由渠道监控配置使用的 Key 集合标识。
+func appendUsageLogAPIKeyIDSetConditions(conditions []string, args []any, include, exclude []int64) ([]string, []any) {
+	if len(include) > 0 {
+		conditions = append(conditions, fmt.Sprintf("api_key_id = ANY($%d)", len(args)+1))
+		args = append(args, pq.Array(include))
+	}
+	if len(exclude) > 0 {
+		conditions = append(conditions, fmt.Sprintf("(api_key_id IS NULL OR NOT (api_key_id = ANY($%d)))", len(args)+1))
+		args = append(args, pq.Array(exclude))
+	}
+	return conditions, args
 }
 
 func upstreamModelMismatchCondition(column string, mismatch bool) string {

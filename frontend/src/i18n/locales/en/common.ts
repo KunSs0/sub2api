@@ -220,7 +220,7 @@ export default {
 
   // Site-wide banner
   promo: {
-    headerBanner: 'New users get a {balance} credit. QQ group: 1134490534 — join anytime, every question gets answered.',
+    headerBanner: 'Need test credits? Join our QQ group 1134490534 to request them — ask anything, every question gets answered.',
   },
 
   // Auth
@@ -284,7 +284,7 @@ export default {
     clickToResend: 'Click to resend code',
     resendCode: 'Resend verification code',
     sendCodeDesc: "We'll send a verification code to",
-    codeSentSuccess: 'Verification code sent! Please check your inbox.',
+    codeSentSuccess: 'Verification code sent! Please check your inbox. If you do not see it, check your spam folder.',
     verifying: 'Verifying...',
     verifyAndCreate: 'Verify & Create Account',
     resendCountdown: 'Resend code in {countdown}s',

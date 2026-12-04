@@ -127,6 +127,12 @@
           <Select v-model="filters.request_type" :options="requestTypeOptions" @change="emitChange" />
         </div>
 
+        <!-- Traffic source: normal usage vs channel monitor probes -->
+        <div v-if="mode === 'usage'" class="w-full sm:w-auto sm:min-w-[180px]">
+          <label class="input-label">{{ t('admin.usage.trafficSource') }}</label>
+          <Select v-model="filters.source" :options="trafficSourceOptions" @change="emitChange" />
+        </div>
+
         <!-- Native compaction is independent of the transport request type. -->
         <div v-if="mode !== 'errors'" class="w-full sm:w-auto sm:min-w-[180px]">
           <label class="input-label">{{ t('usage.compactionFilter') }}</label>
@@ -278,6 +284,12 @@ const requestTypeOptions = ref<SelectOption[]>([
   { value: 'stream', label: t('usage.stream') },
   { value: 'sync', label: t('usage.sync') },
   { value: 'cyber', label: t('usage.cyber') }
+])
+
+const trafficSourceOptions = ref<SelectOption[]>([
+  { value: null, label: t('admin.usage.trafficAll') },
+  { value: 'normal', label: t('admin.usage.trafficNormal') },
+  { value: 'monitor', label: t('admin.usage.trafficMonitor') },
 ])
 
 const compactionOptions = ref<SelectOption[]>([

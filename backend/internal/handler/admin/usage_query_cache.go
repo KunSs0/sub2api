@@ -11,19 +11,21 @@ import (
 var usageStatsCache = newSnapshotCache(30 * time.Second)
 
 type usageStatsCacheKeyData struct {
-	StartTime             string `json:"start_time"`
-	EndTime               string `json:"end_time"`
-	UserID                int64  `json:"user_id"`
-	APIKeyID              int64  `json:"api_key_id"`
-	AccountID             int64  `json:"account_id"`
-	GroupID               int64  `json:"group_id"`
-	Model                 string `json:"model"`
-	BillingMode           string `json:"billing_mode"`
-	RequestType           *int16 `json:"request_type"`
-	Stream                *bool  `json:"stream"`
-	NativeCompactionV2    *bool  `json:"native_compaction_v2"`
-	BillingType           *int8  `json:"billing_type"`
-	UpstreamModelMismatch *bool  `json:"upstream_model_mismatch"`
+	StartTime             string  `json:"start_time"`
+	EndTime               string  `json:"end_time"`
+	UserID                int64   `json:"user_id"`
+	APIKeyID              int64   `json:"api_key_id"`
+	AccountID             int64   `json:"account_id"`
+	GroupID               int64   `json:"group_id"`
+	Model                 string  `json:"model"`
+	BillingMode           string  `json:"billing_mode"`
+	RequestType           *int16  `json:"request_type"`
+	Stream                *bool   `json:"stream"`
+	NativeCompactionV2    *bool   `json:"native_compaction_v2"`
+	BillingType           *int8   `json:"billing_type"`
+	UpstreamModelMismatch *bool   `json:"upstream_model_mismatch"`
+	IncludeAPIKeyIDs      []int64 `json:"include_api_key_ids,omitempty"`
+	ExcludeAPIKeyIDs      []int64 `json:"exclude_api_key_ids,omitempty"`
 }
 
 func usageStatsCacheKey(filters usagestats.UsageLogFilters) string {
@@ -49,6 +51,8 @@ func usageStatsCacheKey(filters usagestats.UsageLogFilters) string {
 		NativeCompactionV2:    filters.NativeCompactionV2,
 		BillingType:           filters.BillingType,
 		UpstreamModelMismatch: filters.UpstreamModelMismatch,
+		IncludeAPIKeyIDs:      filters.IncludeAPIKeyIDs,
+		ExcludeAPIKeyIDs:      filters.ExcludeAPIKeyIDs,
 	})
 }
 

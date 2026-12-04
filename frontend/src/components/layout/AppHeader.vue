@@ -297,15 +297,8 @@ const balanceFrozenText = computed(() => t('common.frozenBalance') === 'common.f
 const balanceTotalText = computed(() => t('common.totalBalance') === 'common.totalBalance' ? '总余额' : t('common.totalBalance'))
 const balanceFrozenLabel = computed(() => `${balanceFrozenText.value} ${formatHeaderMoney(frozenBalance.value)}`)
 
-// 站内横幅：展示新用户默认赠送余额与答疑群号。
-const defaultBalance = computed(() => {
-  const value = Number(appStore.cachedPublicSettings?.default_balance ?? 0)
-  return Number.isFinite(value) ? value : 0
-})
-const promoBannerText = computed(() => {
-  if (defaultBalance.value <= 0) return ''
-  return t('promo.headerBanner', { balance: formatHeaderMoney(defaultBalance.value) })
-})
+// 站内横幅：展示测试额度申请方式与答疑群号。
+const promoBannerText = computed(() => t('promo.headerBanner'))
 
 // 只在标准模式的管理员下显示新手引导按钮
 const showOnboardingButton = computed(() => {

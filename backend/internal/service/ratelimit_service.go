@@ -1012,6 +1012,33 @@ func buildForbiddenErrorMessage(prefix string, upstreamMsg string, responseBody 
 
 // handle403 处理 403 Forbidden 错误。Cloudflare 1010 是请求/边缘级拦截，
 // 不应将其视为账号级故障；其他真实 403 继续按平台策略处理。
+// isUpstreamInflightBalance403 reports an upstream Sub2API inflight-reservation
+// rejection: available balance minus concurrent reservations and the protected
+// minimum cannot cover this request's estimate. The rejection depends on the
+// request's own size, so a large request can fail while smaller ones still
+// succeed on the same account. It must not consume the account 403 strike budget
+// (which escalates to permanent disable) or take the account offline.
+func isUpstreamInflightBalance403(upstreamMsg string, responseBody []byte) bool {
+	text := strings.ToLower(strings.TrimSpace(upstreamMsg))
+	if text == "" {
+		text = strings.ToLower(strings.TrimSpace(string(responseBody)))
+	}
+	if text == "" {
+		return false
+	}
+	for _, pattern := range []string{
+		"insufficient available balance for this request",
+		"protected minimum balance",
+		"扣除保护余额",
+		"进行中请求的预留",
+	} {
+		if strings.Contains(text, pattern) {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *RateLimitService) handle403(ctx context.Context, account *Account, upstreamMsg string, responseBody []byte) (shouldDisable bool) {
 	if isCloudflareBotBlockResponse(responseBody) {
 		slog.Warn(
@@ -1021,6 +1048,19 @@ func (s *RateLimitService) handle403(ctx context.Context, account *Account, upst
 			"upstream_message", upstreamMsg,
 		)
 		return false
+	}
+
+	// 上游 Sub2API 的「在途预留余额不足」是按单次请求估算判定的，大请求失败但小
+	// 请求仍可能成功。它不构成账号失效证据：只换号，不累计 403 次数、不计冷却，
+	// 也不升级为永久禁用。
+	if isUpstreamInflightBalance403(upstreamMsg, responseBody) {
+		slog.Warn(
+			"403_upstream_inflight_balance_skips_account_penalty",
+			"account_id", account.ID,
+			"platform", account.Platform,
+			"upstream_message", upstreamMsg,
+		)
+		return true
 	}
 
 	if account.Platform == PlatformAntigravity {

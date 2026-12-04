@@ -286,6 +286,9 @@ type UsageLogFilters struct {
 	UpstreamModelMismatch *bool
 	StartTime             *time.Time
 	EndTime               *time.Time
+	// IncludeAPIKeyIDs / ExcludeAPIKeyIDs 按 API Key 集合过滤（用于「正常使用 / 渠道监控」流量来源筛选）。
+	IncludeAPIKeyIDs []int64
+	ExcludeAPIKeyIDs []int64
 	// ExactTotal requests exact COUNT(*) for pagination. Default false for fast large-table paging.
 	ExactTotal bool
 }

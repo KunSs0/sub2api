@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/handler/dto"
@@ -25,6 +26,12 @@ type UsageHandler struct {
 	apiKeyService  *service.APIKeyService
 	adminService   service.AdminService
 	cleanupService *service.UsageCleanupService
+	// channelMonitorService 用于解析「渠道监控」流量对应的 API Key 集合。
+	channelMonitorService *service.ChannelMonitorService
+
+	monitorKeyMu      sync.Mutex
+	monitorKeyIDs     []int64
+	monitorKeyCacheAt time.Time
 }
 
 // NewUsageHandler creates a new admin usage handler
@@ -33,12 +40,14 @@ func NewUsageHandler(
 	apiKeyService *service.APIKeyService,
 	adminService service.AdminService,
 	cleanupService *service.UsageCleanupService,
+	channelMonitorService *service.ChannelMonitorService,
 ) *UsageHandler {
 	return &UsageHandler{
-		usageService:   usageService,
-		apiKeyService:  apiKeyService,
-		adminService:   adminService,
-		cleanupService: cleanupService,
+		usageService:          usageService,
+		apiKeyService:         apiKeyService,
+		adminService:          adminService,
+		cleanupService:        cleanupService,
+		channelMonitorService: channelMonitorService,
 	}
 }
 
@@ -59,6 +68,62 @@ type CreateUsageCleanupTaskRequest struct {
 
 // List handles listing all usage records with filters
 // GET /api/v1/admin/usage
+const usageMonitorKeyCacheTTL = 30 * time.Second
+
+// monitorAPIKeyIDs 返回渠道监控使用的本地 API Key ID 集合（30s 缓存）。
+func (h *UsageHandler) monitorAPIKeyIDs(ctx context.Context) []int64 {
+	if h == nil || h.channelMonitorService == nil || h.apiKeyService == nil {
+		return nil
+	}
+	h.monitorKeyMu.Lock()
+	if !h.monitorKeyCacheAt.IsZero() && time.Since(h.monitorKeyCacheAt) < usageMonitorKeyCacheTTL {
+		ids := append([]int64(nil), h.monitorKeyIDs...)
+		h.monitorKeyMu.Unlock()
+		return ids
+	}
+	h.monitorKeyMu.Unlock()
+
+	keys, err := h.channelMonitorService.ListMonitorAPIKeys(ctx)
+	if err != nil {
+		logger.LegacyPrintf("handler.admin.usage", "[Usage] list channel monitor keys failed: %v", err)
+		return nil
+	}
+	ids := make([]int64, 0, len(keys))
+	for _, key := range keys {
+		record, getErr := h.apiKeyService.GetByKey(ctx, key)
+		if getErr != nil || record == nil {
+			continue
+		}
+		ids = append(ids, record.ID)
+	}
+
+	h.monitorKeyMu.Lock()
+	h.monitorKeyIDs = ids
+	h.monitorKeyCacheAt = time.Now()
+	h.monitorKeyMu.Unlock()
+	return append([]int64(nil), ids...)
+}
+
+// applyUsageSourceFilter 把 source=monitor|normal 翻译成 API Key 集合包含/排除。
+func (h *UsageHandler) applyUsageSourceFilter(ctx context.Context, source string, filters *usagestats.UsageLogFilters) {
+	switch strings.ToLower(strings.TrimSpace(source)) {
+	case "monitor":
+		ids := h.monitorAPIKeyIDs(ctx)
+		if len(ids) == 0 {
+			// 没有任何可识别的监控 Key 时，监控流量为空，返回空集合而不是全部。
+			filters.IncludeAPIKeyIDs = []int64{-1}
+			return
+		}
+		filters.IncludeAPIKeyIDs = ids
+	case "normal":
+		ids := h.monitorAPIKeyIDs(ctx)
+		if len(ids) == 0 {
+			return
+		}
+		filters.ExcludeAPIKeyIDs = ids
+	}
+}
+
 func (h *UsageHandler) List(c *gin.Context) {
 	page, pageSize := response.ParsePagination(c)
 	exactTotal := false
@@ -206,6 +271,8 @@ func (h *UsageHandler) List(c *gin.Context) {
 		EndTime:               endTime,
 		ExactTotal:            exactTotal,
 	}
+
+	h.applyUsageSourceFilter(c.Request.Context(), c.Query("source"), &filters)
 
 	records, result, err := h.usageService.ListWithFilters(c.Request.Context(), params, filters)
 	if err != nil {
@@ -360,6 +427,8 @@ func (h *UsageHandler) Stats(c *gin.Context) {
 		StartTime:             &startTime,
 		EndTime:               &endTime,
 	}
+
+	h.applyUsageSourceFilter(c.Request.Context(), c.Query("source"), &filters)
 
 	var stats *usagestats.UsageStats
 	// nocache: 绕过缓存直接回源,刷新者本人拿最新;不回写缓存(管理台"我刷新我自己拿最新"语义,非全局失效)。

@@ -220,7 +220,7 @@ export default {
 
   // 站内横幅
   promo: {
-    headerBanner: '新用户已赠送 {balance} 余额，群号：1134490534，有什么不懂的可以加群询问，有问必答',
+    headerBanner: '如需测试额度，加群申请即可，群号：1134490534，有什么不懂的可以加群询问，有问必答',
   },
 
   // Auth
@@ -283,7 +283,7 @@ export default {
     clickToResend: '点击重新发送验证码',
     resendCode: '重新发送验证码',
     sendCodeDesc: '我们将发送验证码到',
-    codeSentSuccess: '验证码已发送！请查收您的邮箱。',
+    codeSentSuccess: '验证码已发送！请查收您的邮箱。如果未收到，请检查垃圾邮件文件夹。',
     verifying: '验证中...',
     verifyAndCreate: '验证并创建账户',
     resendCountdown: '{countdown}秒后可重新发送',

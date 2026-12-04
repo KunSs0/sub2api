@@ -85,6 +85,8 @@ export interface AdminUsageQueryParams extends UsageQueryParams {
   exact_total?: boolean
   billing_mode?: string
   upstream_model_mismatch?: boolean
+  // 流量来源：normal=正常使用，monitor=渠道监控（按渠道监控配置的 Key 集合区分）
+  source?: string | null
   sort_by?: string
   sort_order?: 'asc' | 'desc'
   // 错误请求 tab 专属筛选(仅传给错误列表接口;共用同一 filters 对象)
