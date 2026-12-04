@@ -169,6 +169,7 @@ export default {
     batchImage: '批量生图',
     usage: '使用记录',
     redeem: '充值',
+    redeemAndRecharge: '兑换和充值',
     affiliate: '邀请返利',
     affiliateManagement: '邀请返利',
     affiliateInviteRecords: '邀请记录',
@@ -215,6 +216,11 @@ export default {
     contentModeration: '内容审计',
     promptAudit: '提示词审计',
     auditLogs: '操作日志',
+  },
+
+  // 站内横幅
+  promo: {
+    headerBanner: '新用户已赠送 {balance} 余额，群号：1134490534，有什么不懂的可以加群询问，有问必答',
   },
 
   // Auth

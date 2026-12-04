@@ -560,6 +560,21 @@
     @apply bg-primary-600 text-white dark:bg-primary-600 dark:text-white;
   }
 
+  /* 常驻高亮入口（如「兑换和充值」）：与激活态区分，始终醒目 */
+  .sidebar-link.sidebar-link-highlight {
+    @apply border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50 font-semibold text-amber-800 dark:border-amber-700/60 dark:from-amber-900/25 dark:to-orange-900/20 dark:text-amber-200;
+    box-shadow: inset 3px 0 0 0 rgb(251 191 36);
+  }
+
+  .sidebar-link.sidebar-link-highlight:hover {
+    @apply from-amber-100 to-orange-100 text-amber-900 dark:from-amber-900/40 dark:to-orange-900/30 dark:text-amber-100;
+  }
+
+  .sidebar-link.sidebar-link-highlight.sidebar-link-active {
+    @apply border-amber-400 bg-primary-500 font-semibold text-white dark:border-amber-500 dark:bg-primary-600 dark:text-white;
+    box-shadow: inset 3px 0 0 0 rgb(251 191 36);
+  }
+
   /* 分组展开、且组内有当前页面时的父级高亮 */
   .sidebar-link.sidebar-link-group-open {
     @apply border-primary-300 bg-primary-50 text-primary-700 dark:border-primary-800 dark:bg-primary-900/25 dark:text-primary-200;

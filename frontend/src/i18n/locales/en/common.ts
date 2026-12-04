@@ -169,6 +169,7 @@ export default {
     batchImage: 'Batch Images',
     usage: 'Usage',
     redeem: 'Top Up',
+    redeemAndRecharge: 'Redeem & Top Up',
     affiliate: 'Affiliate Rebates',
     affiliateManagement: 'Affiliate Rebates',
     affiliateInviteRecords: 'Invite Records',
@@ -215,6 +216,11 @@ export default {
     contentModeration: 'Content Moderation',
     promptAudit: 'Prompt Audit',
     auditLogs: 'Audit Logs',
+  },
+
+  // Site-wide banner
+  promo: {
+    headerBanner: 'New users get a {balance} credit. QQ group: 1134490534 — join anytime, every question gets answered.',
   },
 
   // Auth
