@@ -1110,6 +1110,20 @@ export interface UpstreamBillingData {
 
 export type UpstreamBillingProbeStatus = 'ok' | 'unsupported' | 'failed'
 
+/** 账号在上游站点上的余额快照（写入 accounts.extra.upstream_balance）。 */
+export interface UpstreamBalanceSnapshot {
+  status: 'ok' | 'unsupported' | 'failed' | string
+  balance?: number
+  unit?: string
+  plan_name?: string
+  quota_limit?: number
+  quota_used?: number
+  source?: string
+  http_status?: number
+  last_error?: string
+  received_at?: string
+}
+
 export interface UpstreamBillingProbeSnapshot {
   status: UpstreamBillingProbeStatus
   data?: UpstreamBillingData
@@ -1291,6 +1305,7 @@ export interface Account {
     upstream_billing_group_sync_enabled?: boolean
     upstream_billing_rate_sync_enabled?: boolean
     upstream_billing_probe?: UpstreamBillingProbeSnapshot
+    upstream_balance?: UpstreamBalanceSnapshot
     codex_reset_credit_snapshot?: {
       available_count?: number
       credits?: { expires_at?: string }[]

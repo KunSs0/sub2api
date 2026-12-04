@@ -184,6 +184,7 @@
           @reset-status="handleBulkResetStatus"
           @refresh-token="handleBulkRefreshToken"
           @probe-upstream-billing="handleBulkProbeUpstreamBilling"
+          @probe-balance="handleBulkProbeAccountBalance"
           @edit-selected="openBulkEditSelected"
           @edit-filtered="openBulkEditFiltered"
           @clear="clearSelection"
@@ -382,6 +383,13 @@
               </span>
             </div>
           </template>
+          <template #cell-balance="{ row }">
+            <AccountBalanceCell
+              :account="row"
+              :probing="probingBalance.has(row.id)"
+              @refresh="handleProbeAccountBalance(row)"
+            />
+          </template>
           <template #cell-upstream_billing_rate="{ row }">
             <UpstreamBillingRateCell
               :account="row"
@@ -538,6 +546,7 @@ import AccountTodayStatsCell from '@/components/account/AccountTodayStatsCell.vu
 import AccountGroupsCell from '@/components/account/AccountGroupsCell.vue'
 import AccountCapacityCell from '@/components/account/AccountCapacityCell.vue'
 import UpstreamBillingRateCell from '@/components/account/UpstreamBillingRateCell.vue'
+import AccountBalanceCell from '@/components/account/AccountBalanceCell.vue'
 import AccountPriorityCell from '@/components/account/AccountPriorityCell.vue'
 import PlatformTypeBadge from '@/components/common/PlatformTypeBadge.vue'
 import Icon from '@/components/icons/Icon.vue'
@@ -551,7 +560,7 @@ import { extractApiErrorMessage } from '@/utils/apiError'
 import { sanitizeUrl } from '@/utils/url'
 import { getFloatingPanelPosition } from '@/utils/floatingPanel'
 import { formatMultiplier } from '@/utils/formatters'
-import type { Account, AccountListItem, AccountPlatform, AccountSchedulerGroupScore, AccountType, AccountUsageInfo, Proxy as AccountProxy, AdminGroup, WindowStats, ClaudeModel, UpstreamBillingProbeSnapshot } from '@/types'
+import type { Account, AccountListItem, AccountPlatform, AccountSchedulerGroupScore, AccountType, AccountUsageInfo, Proxy as AccountProxy, AdminGroup, WindowStats, ClaudeModel, UpstreamBillingProbeSnapshot, UpstreamBalanceSnapshot } from '@/types'
 
 const { t } = useI18n()
 const appStore = useAppStore()
@@ -666,6 +675,7 @@ const togglingSchedulable = ref<number | null>(null)
 const menu = reactive<{show:boolean, acc:Account|null, anchorRect:DOMRect|null}>({ show: false, acc: null, anchorRect: null })
 const exportingData = ref(false)
 const probingUpstreamBilling = reactive(new Set<number>())
+const probingBalance = reactive(new Set<number>())
 const syncingUpstreamGroup = reactive(new Set<number>())
 const upstreamBillingProbeGloballyEnabled = ref<boolean | undefined>(undefined)
 const upstreamBillingNow = ref(Date.now())
@@ -1874,6 +1884,7 @@ const allColumns = computed(() => {
     { key: 'platform_type', label: t('admin.accounts.columns.platformType'), sortable: false },
     { key: 'capacity', label: t('admin.accounts.columns.capacity'), sortable: false },
     { key: 'status', label: t('admin.accounts.columns.status'), sortable: true },
+    { key: 'balance', label: t('admin.accounts.columns.balance'), sortable: false },
     { key: 'schedulable', label: t('admin.accounts.columns.schedulable'), sortable: true },
     { key: 'today_stats', label: t('admin.accounts.columns.todayStats'), sortable: false }
   ]
@@ -2335,6 +2346,48 @@ const handleProbeUpstreamBilling = async (account: Account) => {
     probingUpstreamBilling.delete(account.id)
   }
 }
+
+const patchAccountBalanceSnapshot = (accountID: number, snapshot: UpstreamBalanceSnapshot) => {
+  const target = accounts.value.find(item => item.id === accountID)
+  if (!target) return
+  target.extra = { ...(target.extra || {}), upstream_balance: snapshot }
+}
+
+const handleProbeAccountBalance = async (account: Account) => {
+  if (probingBalance.has(account.id)) return
+  probingBalance.add(account.id)
+  try {
+    const result = await adminAPI.accounts.probeAccountBalance(account.id)
+    if (result.snapshot) {
+      patchAccountBalanceSnapshot(account.id, result.snapshot)
+    }
+  } catch (error) {
+    console.error('Failed to probe account balance:', error)
+    appStore.showError(extractApiErrorMessage(error, t('admin.accounts.balance.probeFailed')))
+  } finally {
+    probingBalance.delete(account.id)
+  }
+}
+
+const handleBulkProbeAccountBalance = async () => {
+  const ids = [...selIds.value]
+  if (ids.length === 0) {
+    appStore.showError(t('admin.accounts.balance.selectFirst'))
+    return
+  }
+  const targets = ids
+    .map(id => accounts.value.find(item => item.id === id))
+    .filter((item): item is Account => Boolean(item))
+  const queue = [...targets]
+  const workers = Array.from({ length: Math.min(4, queue.length) }, async () => {
+    while (queue.length > 0) {
+      const next = queue.shift()
+      if (next) await handleProbeAccountBalance(next)
+    }
+  })
+  await Promise.all(workers)
+}
+
 const handleAccountUpdated = (updatedAccount: Account) => {
   patchAccountInList(updatedAccount)
   enterAutoRefreshSilentWindow()

@@ -115,6 +115,7 @@ export default {
         weight: '权重',
         schedulerScore: '调度权值',
         status: '状态',
+        balance: '余额',
         schedulable: '调度',
         todayStats: '今日统计',
         groups: '分组',
@@ -181,6 +182,18 @@ export default {
           OLLAMA_CLOUD_USAGE_REFRESH_RATE_LIMITED: '刷新过于频繁，请在 {retry_after_seconds} 秒后重试。'
         }
       },
+      balance: {
+        refresh: '刷新余额',
+        probeFailed: '查询余额失败',
+        selectFirst: '请先选择要刷新余额的账号',
+        failed: '查询失败',
+        plan: '套餐：{name}',
+        quota: '已用 {used} / 上限 {limit}',
+        source: '来源：{source}',
+        updatedAt: '更新于 {time}',
+        error: '错误：{error}'
+      },
+
       upstreamBilling: {
         autoSyncGroup: '自动同步上游分组名称与备注',
         autoSyncGroupHint: '成功探测后，上游提供的名称和描述会覆盖本地名称与备注。账号倍率由单独的开关控制。',
@@ -670,6 +683,7 @@ export default {
         resetStatus: '批量重置状态',
         refreshToken: '批量刷新令牌',
         probeUpstreamBilling: '探测上游倍率',
+        probeBalance: '刷新余额',
         resetStatusSuccess: '已成功重置 {count} 个账号状态',
         refreshTokenSuccess: '已成功刷新 {count} 个账号令牌',
         partialSuccess: '操作部分完成：{success} 成功，{failed} 失败'

@@ -26,6 +26,7 @@ import type {
   UpstreamBillingProbeResult,
   UpstreamBillingProbeSettings,
   UpstreamBillingRatesResponse,
+  UpstreamBalanceSnapshot,
   OllamaCloudUsageSettings,
   OllamaCloudUsageState,
   GrokMediaEligibilityMode,
@@ -1050,6 +1051,16 @@ export async function probeUpstreamBilling(id: number): Promise<UpstreamBillingP
   return data
 }
 
+export interface AccountBalanceProbeResult {
+  account_id: number
+  snapshot: UpstreamBalanceSnapshot
+}
+
+export async function probeAccountBalance(id: number): Promise<AccountBalanceProbeResult> {
+  const { data } = await apiClient.post<AccountBalanceProbeResult>(`/admin/accounts/${id}/balance`)
+  return data
+}
+
 export type UpstreamGroupSource = { account_id: number } | {
   platform: string
   base_url: string
@@ -1207,6 +1218,7 @@ export const accountsAPI = {
   updateUpstreamBillingProbeSettings,
   setUpstreamBillingProbeEnabled,
   probeUpstreamBilling,
+  probeAccountBalance,
   previewUpstreamGroup,
   probeUpstreamBillingBatch,
   getOllamaCloudUsageSettings,

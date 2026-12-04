@@ -269,6 +269,7 @@ export default {
         weight: 'Weight',
         schedulerScore: 'Scheduler Score',
         status: 'Status',
+        balance: 'Balance',
         schedulable: 'Schedulable',
         todayStats: 'Today Stats',
         groups: 'Groups',
@@ -335,6 +336,18 @@ export default {
           OLLAMA_CLOUD_USAGE_REFRESH_RATE_LIMITED: 'Refresh is limited. Try again in {retry_after_seconds} seconds.'
         }
       },
+      balance: {
+        refresh: 'Refresh Balance',
+        probeFailed: 'Failed to query balance',
+        selectFirst: 'Select accounts to refresh balance first',
+        failed: 'Failed',
+        plan: 'Plan: {name}',
+        quota: 'Used {used} / limit {limit}',
+        source: 'Source: {source}',
+        updatedAt: 'Updated at {time}',
+        error: 'Error: {error}'
+      },
+
       upstreamBilling: {
         autoSyncGroup: 'Auto-sync upstream group name and notes',
         autoSyncGroupHint: 'A successful probe replaces the local name and notes with any text the upstream provides. Account rate sync is controlled separately.',
@@ -540,6 +553,7 @@ export default {
         resetStatus: 'Reset Status',
         refreshToken: 'Refresh Token',
         probeUpstreamBilling: 'Probe Upstream Rate',
+        probeBalance: 'Refresh Balance',
         resetStatusSuccess: 'Successfully reset {count} account(s) status',
         refreshTokenSuccess: 'Successfully refreshed {count} account(s) token',
         partialSuccess: 'Partially completed: {success} succeeded, {failed} failed'
