@@ -16,7 +16,14 @@ func TestSubServiceRegistryIsValid(t *testing.T) {
 	for _, definition := range definitions {
 		require.NotEmpty(t, definition.ID)
 		require.NotEmpty(t, definition.DisplayName)
-		require.NotEmpty(t, definition.KeyName)
+		switch definition.Type {
+		case SubServiceTypeKey:
+			require.NotEmpty(t, definition.KeyName)
+		case SubServiceTypeActivity:
+			require.Empty(t, definition.KeyName)
+		default:
+			t.Fatalf("unknown sub service type: %s", definition.Type)
+		}
 		_, duplicated := seen[definition.ID]
 		require.False(t, duplicated, "duplicated sub service id: %s", definition.ID)
 		seen[definition.ID] = struct{}{}

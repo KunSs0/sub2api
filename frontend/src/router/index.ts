@@ -204,6 +204,18 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/activities',
+    name: 'Activities',
+    component: () => import('@/views/user/ActivitiesView.vue'),
+    meta: { requiresAuth: true, title: 'Activities', titleKey: 'checkIn.activities' }
+  },
+  {
+    path: '/activities/check-in',
+    name: 'CheckInActivity',
+    component: () => import('@/views/user/CheckInView.vue'),
+    meta: { requiresAuth: true, title: 'Check-in Activity', titleKey: 'checkIn.title' }
+  },
+  {
     path: '/keys',
     name: 'Keys',
     component: () => import('@/views/user/KeysView.vue'),
@@ -494,8 +506,20 @@ const routes: RouteRecordRaw[] = [
       requiresAdmin: true,
       title: 'Sub Services',
       titleKey: 'admin.subServices.title',
-      descriptionKey: 'admin.subServices.description'
+      descriptionKey: 'checkIn.adminDescription'
     }
+  },
+  {
+    path: '/admin/sub-services/check-in',
+    name: 'AdminCheckInActivity',
+    component: () => import('@/views/admin/CheckInAdminView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, title: 'Check-in Activity', titleKey: 'checkIn.title' }
+  },
+  {
+    path: '/admin/sub-services/balance-grants',
+    name: 'AdminActivityBalanceGrants',
+    component: () => import('@/views/admin/ActivityBalanceGrantsView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, title: 'Activity Balance Grants', titleKey: 'checkIn.balanceGrants.title' }
   },
   {
     path: '/admin/channels',

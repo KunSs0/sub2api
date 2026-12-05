@@ -208,6 +208,7 @@ func ProvideHandlers(
 	asyncImageHandler *AsyncImageHandler,
 	batchImageHandler *BatchImageHandler,
 	subServiceHandler *SubServiceHandler,
+	checkInActivityHandler *CheckInActivityHandler,
 	_ *service.IdempotencyCoordinator,
 	_ *service.IdempotencyCleanupService,
 	_ *service.OpenAIQuotaAutoResetService,
@@ -236,6 +237,7 @@ func ProvideHandlers(
 		AsyncImage:       asyncImageHandler,
 		BatchImage:       batchImageHandler,
 		SubService:       subServiceHandler,
+		CheckInActivity:  checkInActivityHandler,
 	}
 }
 
@@ -264,6 +266,7 @@ var ProviderSet = wire.NewSet(
 	NewAsyncImageHandler,
 	ProvideBatchImageHandler,
 	NewSubServiceHandler,
+	NewCheckInActivityHandler,
 
 	// Admin handlers
 	admin.NewDashboardHandler,

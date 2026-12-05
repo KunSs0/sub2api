@@ -18,6 +18,8 @@ type SubServiceHandler struct {
 	settingService *service.SettingService
 	apiKeyService  *service.APIKeyService
 	groupService   *service.GroupService
+	checkIn        *service.CheckInActivityService
+	balanceGrants  *service.ActivityBalanceGrantService
 }
 
 // NewSubServiceHandler 创建子服务管理处理器
@@ -25,12 +27,40 @@ func NewSubServiceHandler(
 	settingService *service.SettingService,
 	apiKeyService *service.APIKeyService,
 	groupService *service.GroupService,
+	checkIn *service.CheckInActivityService,
+	balanceGrants *service.ActivityBalanceGrantService,
 ) *SubServiceHandler {
 	return &SubServiceHandler{
 		settingService: settingService,
 		apiKeyService:  apiKeyService,
 		groupService:   groupService,
+		checkIn:        checkIn,
+		balanceGrants:  balanceGrants,
 	}
+}
+
+// BalanceGrants lists the original grants, including expired grants and those
+// from subsequently refunded orders. It never changes a balance.
+func (h *SubServiceHandler) BalanceGrants(c *gin.Context) {
+	page, pageSize := response.ParsePagination(c)
+	f := service.ActivityBalanceGrantFilter{
+		Page: page, PageSize: pageSize,
+		Cause: strings.TrimSpace(c.Query("cause")), SourceNo: strings.TrimSpace(c.Query("source_no")),
+	}
+	if raw := strings.TrimSpace(c.Query("user_id")); raw != "" {
+		userID, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || userID <= 0 {
+			response.BadRequest(c, "user_id must be a positive integer")
+			return
+		}
+		f.UserID = userID
+	}
+	result, err := h.balanceGrants.List(c.Request.Context(), f)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, result)
 }
 
 type updateSubServiceRequest struct {
@@ -45,6 +75,19 @@ func (h *SubServiceHandler) List(c *gin.Context) {
 	if err != nil {
 		response.ErrorFrom(c, err)
 		return
+	}
+	if h.checkIn != nil {
+		state, err := h.checkIn.Config(c.Request.Context())
+		if err != nil {
+			response.ErrorFrom(c, err)
+			return
+		}
+		for i := range items {
+			if items[i].ID == service.CheckInSubServiceID {
+				items[i].Enabled = state.Enabled
+				break
+			}
+		}
 	}
 	response.Success(c, items)
 }

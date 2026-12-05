@@ -463,6 +463,28 @@ func ProvideTimingWheelService() (*TimingWheelService, error) {
 	return svc, nil
 }
 
+// ProvideCheckInActivityService uses the existing scheduler and database lifecycle.
+func ProvideCheckInActivityService(db *sql.DB, wheel *TimingWheelService, billingCache *BillingCacheService) *CheckInActivityService {
+	svc := NewCheckInActivityService(db)
+	// Rewards now land in the ordinary balance, so a cached lower balance must not
+	// keep gating spending after a sign-in commits.
+	svc.onBalanceCredited = func(ctx context.Context, userID int64) {
+		cacheCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		if err := billingCache.InvalidateUserBalance(cacheCtx, userID); err != nil {
+			logger.LegacyPrintf("service.check_in_activity", "[CheckIn] Balance cache invalidation failed for user %d: %v", userID, err)
+		}
+	}
+	wheel.ScheduleRecurring("activity:check-in-settlement", time.Minute, func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 50*time.Second)
+		defer cancel()
+		if err := svc.SettleDue(ctx); err != nil {
+			logger.LegacyPrintf("service.check_in_activity", "[CheckIn] Settlement will retry: %v", err)
+		}
+	})
+	return svc
+}
+
 // ProvideDeferredService creates and starts DeferredService
 func ProvideDeferredService(accountRepo AccountRepository, timingWheel *TimingWheelService) *DeferredService {
 	svc := NewDeferredService(accountRepo, timingWheel, 10*time.Second)
@@ -879,6 +901,8 @@ var ProviderSet = wire.NewSet(
 	NewProxyService,
 	NewRedeemService,
 	NewPromoService,
+	ProvideCheckInActivityService,
+	NewActivityBalanceGrantService,
 	NewUsageService,
 	NewDashboardService,
 	ProvidePricingService,

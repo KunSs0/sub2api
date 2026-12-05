@@ -5,16 +5,26 @@
 
 import { apiClient } from '../client'
 
-export interface SubService {
+interface SubServiceBase {
   id: string
   display_name: string
   description?: string
-  group_id: number | null
-  key_name: string
   enabled: boolean
   sort_order: number
   updated_at: string
 }
+
+export interface KeySubService extends SubServiceBase {
+  type?: 'key'
+  group_id: number | null
+  key_name: string
+}
+
+export interface ActivitySubService extends SubServiceBase {
+  type: 'activity'
+}
+
+export type SubService = KeySubService | ActivitySubService
 
 export interface SubServiceKeyItem {
   id: number
@@ -41,13 +51,39 @@ export interface UpdateSubServicePayload {
   enabled?: boolean
 }
 
+export const activityGrantCauses = ['check_in_fixed', 'check_in_incentive', 'promo_code', 'recharge_bonus'] as const
+
+export interface ActivityBalanceGrant {
+  id: number
+  user_id: number
+  cause: string
+  source_no: string
+  amount: string
+  balance_type: 'activity' | 'ordinary'
+  granted_at: string
+  expires_at: string | null
+}
+
+export interface ActivityBalanceGrantFilters {
+  user_id?: string
+  cause?: string
+  source_no?: string
+}
+
+export async function listActivityBalanceGrants(params: ActivityBalanceGrantFilters & { page: number; page_size: number }) {
+  const { data } = await apiClient.get<{ items: ActivityBalanceGrant[]; total: number; page: number; page_size: number }>(
+    '/admin/sub-services/balance-grants', { params },
+  )
+  return data
+}
+
 export async function listSubServices(): Promise<SubService[]> {
   const { data } = await apiClient.get<SubService[]>('/admin/sub-services')
   return data
 }
 
-export async function updateSubService(id: string, payload: UpdateSubServicePayload): Promise<SubService> {
-  const { data } = await apiClient.put<SubService>(`/admin/sub-services/${encodeURIComponent(id)}`, payload)
+export async function updateSubService(id: string, payload: UpdateSubServicePayload): Promise<KeySubService> {
+  const { data } = await apiClient.put<KeySubService>(`/admin/sub-services/${encodeURIComponent(id)}`, payload)
   return data
 }
 

@@ -8,49 +8,49 @@
             {{ t('admin.subServices.title') }}
           </h1>
           <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            {{ t('admin.subServices.description') }}
+            {{ t('checkIn.adminDescription') }}
           </p>
         </div>
-        <button class="btn btn-secondary" :disabled="loading" @click="load">
-          {{ t('common.refresh') }}
-        </button>
+        <div class="flex flex-wrap gap-2">
+          <RouterLink to="/admin/sub-services/balance-grants" class="btn btn-secondary">{{ t('checkIn.balanceGrants.title') }}</RouterLink>
+          <button class="btn btn-secondary" :disabled="loading" @click="load">
+            {{ t('common.refresh') }}
+          </button>
+        </div>
       </div>
 
       <div v-if="error" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
         {{ error }}
       </div>
 
-      <!-- Fixed service cards -->
-      <div v-for="item in services" :key="item.id" class="card p-6">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div class="flex items-center gap-2">
-              <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-                {{ item.display_name }}
-              </h2>
-              <span class="rounded bg-gray-100 px-2 py-0.5 font-mono text-xs text-gray-600 dark:bg-dark-700 dark:text-gray-300">
-                {{ item.id }}
-              </span>
-              <span
-                class="rounded px-2 py-0.5 text-xs"
-                :class="item.enabled
-                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                  : 'bg-gray-100 text-gray-500 dark:bg-dark-700 dark:text-gray-400'"
-              >
-                {{ item.enabled ? t('common.enabled') : t('common.disabled') }}
-              </span>
-            </div>
-            <p v-if="item.description" class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              {{ item.description }}
-            </p>
-            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              {{ t('admin.subServices.keyName') }}: <span class="font-mono">{{ item.key_name }}</span>
-            </p>
-          </div>
-          <button class="btn btn-secondary btn-sm" @click="toggleKeys(item)">
-            {{ selected?.id === item.id ? t('admin.subServices.hideKeys') : t('admin.subServices.viewKeys') }}
-          </button>
-        </div>
+      <div class="card overflow-x-auto">
+        <table class="w-full whitespace-nowrap text-left text-sm">
+          <thead class="border-b border-gray-200 text-gray-500 dark:border-dark-700 dark:text-gray-400">
+            <tr><th v-for="column in ['service', 'type', 'status', 'actions']" :key="column" scope="col" class="px-4 py-3">{{ t(`checkIn.${column}`) }}</th></tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 dark:divide-dark-700">
+            <tr v-for="item in services" :key="item.id">
+              <th scope="row" class="px-4 py-3 font-semibold">{{ item.type === 'activity' ? t('checkIn.title') : item.display_name }} <span class="ml-1 font-mono text-xs font-normal text-gray-500 dark:text-gray-400">{{ item.id }}</span></th>
+              <td class="px-4 py-3">{{ t(item.type === 'activity' ? 'checkIn.activityService' : 'checkIn.keyService') }}</td>
+              <td class="px-4 py-3"><span class="rounded px-2 py-0.5 text-xs" :class="item.enabled ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-gray-100 text-gray-500 dark:bg-dark-700 dark:text-gray-400'">{{ t(item.enabled ? 'common.enabled' : 'common.disabled') }}</span></td>
+              <td class="px-4 py-3">
+                <div v-if="item.type === 'activity'" class="flex gap-2">
+                  <RouterLink v-for="tab in ['config', 'simulate', 'rewards']" :key="tab" :to="{ path: '/admin/sub-services/check-in', query: tab === 'config' ? {} : { tab } }" class="btn btn-secondary btn-sm">{{ t(`checkIn.${tab}`) }}</RouterLink>
+                </div>
+                <div v-else class="flex gap-2">
+                  <button class="btn btn-secondary btn-sm" :aria-expanded="configId === item.id" @click="configId = configId === item.id ? '' : item.id">{{ t('checkIn.config') }}</button>
+                  <button class="btn btn-secondary btn-sm" :aria-expanded="selected?.id === item.id" @click="toggleKeys(item)">{{ selected?.id === item.id ? t('admin.subServices.hideKeys') : t('admin.subServices.viewKeys') }}</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div v-for="item in configuredServices" :key="item.id" class="card p-6">
+        <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{{ item.display_name }}</h2>
+        <p v-if="item.description" class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ item.description }}</p>
+        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('admin.subServices.keyName') }}: <span class="font-mono">{{ item.key_name }}</span></p>
 
         <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
           <div class="lg:col-span-2">
@@ -175,7 +175,8 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import { getAll as getAllGroups } from '@/api/admin/groups'
@@ -184,6 +185,7 @@ import {
   listSubServices,
   migrateSubServiceKeys,
   updateSubService,
+  type KeySubService,
   type SubService,
   type SubServiceKeyItem,
 } from '@/api/admin/subServices'
@@ -198,13 +200,15 @@ interface Draft {
 }
 
 const services = ref<SubService[]>([])
+const configId = ref('')
+const configuredServices = computed(() => services.value.filter((item): item is KeySubService => item.type !== 'activity' && item.id === configId.value))
 const groups = ref<Array<{ id: number; name: string }>>([])
 const drafts = reactive<Record<string, Draft>>({})
 const loading = ref(false)
 const error = ref('')
 const savingId = ref('')
 
-const selected = ref<SubService | null>(null)
+const selected = ref<KeySubService | null>(null)
 const keys = ref<SubServiceKeyItem[]>([])
 const keysTotal = ref(0)
 const keysPage = ref(1)
@@ -226,7 +230,7 @@ function formatTime(value: string): string {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 
-function syncDraft(item: SubService) {
+function syncDraft(item: KeySubService) {
   drafts[item.id] = {
     group_id: item.group_id,
     enabled: item.enabled,
@@ -235,7 +239,7 @@ function syncDraft(item: SubService) {
   }
 }
 
-function dirty(item: SubService): boolean {
+function dirty(item: KeySubService): boolean {
   const draft = drafts[item.id]
   if (!draft) return false
   return draft.group_id !== draft.savedGroupId || draft.enabled !== draft.savedEnabled
@@ -249,11 +253,11 @@ async function load() {
       listSubServices(),
       getAllGroups().catch(() => []),
     ])
+    for (const item of serviceList) {
+      if (item.type !== 'activity') syncDraft(item)
+    }
     services.value = serviceList
     groups.value = (groupList || []).map((group) => ({ id: group.id, name: group.name }))
-    for (const item of serviceList) {
-      syncDraft(item)
-    }
   } catch (err: any) {
     error.value = err?.message || String(err)
   } finally {
@@ -261,7 +265,7 @@ async function load() {
   }
 }
 
-async function save(item: SubService) {
+async function save(item: KeySubService) {
   const draft = drafts[item.id]
   if (!draft) return
   savingId.value = item.id
@@ -286,7 +290,7 @@ async function save(item: SubService) {
   }
 }
 
-async function toggleKeys(item: SubService) {
+async function toggleKeys(item: KeySubService) {
   if (selected.value?.id === item.id) {
     selected.value = null
     return

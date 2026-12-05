@@ -42,6 +42,9 @@ func (s *APIKeyService) EnsureSubServiceKey(ctx context.Context, userID int64, s
 	if svc == nil {
 		return nil, false, ErrSubServiceNotFound
 	}
+	if !svc.IsKeyService() {
+		return nil, false, ErrSubServiceNotKey
+	}
 	if !svc.Enabled {
 		return nil, false, ErrSubServiceDisabled
 	}
@@ -115,6 +118,9 @@ func (s *APIKeyService) ListSubServiceKeys(ctx context.Context, svc *SubService)
 	if s == nil || s.apiKeyRepo == nil || svc == nil {
 		return nil, ErrServiceUnavailable
 	}
+	if !svc.IsKeyService() {
+		return nil, ErrSubServiceNotKey
+	}
 	repo, err := s.subServiceRepo()
 	if err != nil {
 		return nil, err
@@ -131,6 +137,9 @@ func (s *APIKeyService) ListSubServiceKeys(ctx context.Context, svc *SubService)
 func (s *APIKeyService) MigrateSubServiceKeys(ctx context.Context, svc *SubService, groupID int64) (int64, error) {
 	if s == nil || s.apiKeyRepo == nil || s.groupRepo == nil || svc == nil {
 		return 0, ErrServiceUnavailable
+	}
+	if !svc.IsKeyService() {
+		return 0, ErrSubServiceNotKey
 	}
 	if groupID <= 0 {
 		return 0, infraerrors.BadRequest("INVALID_GROUP_ID", "group_id must be positive")

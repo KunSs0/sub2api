@@ -31,7 +31,7 @@
 
     <!-- Navigation -->
     <nav ref="sidebarNavRef" class="sidebar-nav scrollbar-hide">
-      <!-- Admin View: Admin menu first, then personal menu -->
+      <!-- Admin navigation precedes the shared personal navigation. -->
       <template v-if="isAdmin">
         <!-- Admin Section -->
         <div class="sidebar-section">
@@ -101,18 +101,44 @@
             </router-link>
           </template>
         </div>
+      </template>
 
-        <!-- Personal Section for Admin (hidden in simple mode) -->
-        <div v-if="!authStore.isSimpleMode" class="sidebar-section">
-          <div class="sidebar-section-title" :class="{ 'sidebar-section-title-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">
-            <span class="sidebar-section-title-text" :class="{ 'sidebar-section-title-text-collapsed': sidebarCollapsed }">
-              {{ t('nav.myAccount') }}
-            </span>
+      <!-- Regular user menu and the admin's "My Account" section. -->
+      <div v-if="isAdmin ? !authStore.isSimpleMode : !appStore.backendModeEnabled" class="sidebar-section">
+        <div v-if="isAdmin" class="sidebar-section-title" :class="{ 'sidebar-section-title-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">
+          <span class="sidebar-section-title-text" :class="{ 'sidebar-section-title-text-collapsed': sidebarCollapsed }">
+            {{ t('nav.myAccount') }}
+          </span>
+        </div>
+
+        <template v-for="item in personalNavItems" :key="item.path">
+          <div v-if="item.path === activitiesPath" class="mb-1">
+            <div class="relative">
+              <router-link
+                :to="activitiesPath"
+                class="sidebar-link sidebar-link-highlight relative"
+                :class="{ 'sidebar-link-active': isActive(activitiesPath), 'sidebar-link-collapsed': sidebarCollapsed, 'pr-10': !sidebarCollapsed }"
+                :title="sidebarCollapsed ? item.label : undefined"
+                @click="openActivities(item)"
+              >
+                <component :is="item.icon" class="h-5 w-5 flex-shrink-0" />
+                <span class="sidebar-label" :class="{ 'sidebar-label-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">{{ item.label }}</span>
+                <span v-if="activity.showDot && (sidebarCollapsed || !isGroupExpanded(item))" class="absolute top-2 h-2 w-2 rounded-full bg-red-500" :class="sidebarCollapsed ? 'right-2' : 'right-9'" role="img" :aria-label="t('checkIn.availableToday')" />
+              </router-link>
+              <button v-if="!sidebarCollapsed" type="button" class="absolute inset-y-0 right-0 flex w-8 items-center justify-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500" :aria-expanded="isGroupExpanded(item)" :aria-label="`${item.label} · ${t(isGroupExpanded(item) ? 'nav.collapse' : 'nav.expand')}`" @click="toggleGroup(item)">
+                <ChevronDownIcon class="h-4 w-4 transition-transform" :class="{ 'rotate-180': isGroupExpanded(item) }" />
+              </button>
+            </div>
+            <div v-if="!sidebarCollapsed && isGroupExpanded(item)" class="ml-4 border-l border-gray-200 pl-2 dark:border-dark-600">
+              <router-link :to="checkInPath" class="sidebar-link py-1.5 text-sm" :class="{ 'sidebar-link-active': isActive(checkInPath) }" @click="handleMenuItemClick(checkInPath)">
+                <Icon name="checkCircle" class="h-4 w-4 flex-shrink-0" />
+                <span>{{ t('checkIn.checkIn') }}</span>
+                <span v-if="activity.showDot" class="ml-auto h-2 w-2 flex-shrink-0 rounded-full bg-red-500" role="img" :aria-label="t('checkIn.availableToday')" />
+              </router-link>
+            </div>
           </div>
-
           <router-link
-            v-for="item in personalNavItems"
-            :key="item.path"
+            v-else
             :to="item.path"
             class="sidebar-link mb-1"
             :class="{ 'sidebar-link-active': isActive(item.path), 'sidebar-link-collapsed': sidebarCollapsed, 'sidebar-link-highlight': item.highlight }"
@@ -124,28 +150,8 @@
             <component v-else :is="item.icon" class="h-5 w-5 flex-shrink-0" />
             <span class="sidebar-label" :class="{ 'sidebar-label-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">{{ item.label }}</span>
           </router-link>
-        </div>
-      </template>
-
-      <!-- Regular User View -->
-      <template v-else-if="!appStore.backendModeEnabled">
-        <div class="sidebar-section">
-          <router-link
-            v-for="item in userNavItems"
-            :key="item.path"
-            :to="item.path"
-            class="sidebar-link mb-1"
-            :class="{ 'sidebar-link-active': isActive(item.path), 'sidebar-link-collapsed': sidebarCollapsed, 'sidebar-link-highlight': item.highlight }"
-            :title="sidebarCollapsed ? item.label : undefined"
-            :data-tour="item.path === '/keys' ? 'sidebar-my-keys' : undefined"
-            @click="handleMenuItemClick(item.path)"
-          >
-            <span v-if="item.iconSvg" class="h-5 w-5 flex-shrink-0 sidebar-svg-icon" v-html="sanitizeSvg(item.iconSvg)"></span>
-            <component v-else :is="item.icon" class="h-5 w-5 flex-shrink-0" />
-            <span class="sidebar-label" :class="{ 'sidebar-label-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">{{ item.label }}</span>
-          </router-link>
-        </div>
-      </template>
+        </template>
+      </div>
     </nav>
 
     <!-- Bottom Section -->
@@ -200,6 +206,7 @@ import { sanitizeUrl } from '@/utils/url'
 import { FeatureFlags, makeSidebarFlag } from '@/utils/featureFlags'
 import { resolveSiteBillingMode } from '@/utils/siteBillingMode'
 import { useBatchImageAccess } from '@/composables/useBatchImageAccess'
+import { useCheckInStore } from '@/stores/checkIn'
 
 interface NavItem {
   path: string
@@ -248,6 +255,10 @@ const authStore = useAuthStore()
 const onboardingStore = useOnboardingStore()
 const adminSettingsStore = useAdminSettingsStore()
 const { canUseBatchImage, refreshBatchImageAccess } = useBatchImageAccess()
+const activity = useCheckInStore()
+const activitiesPath = '/activities'
+const checkInPath = '/activities/check-in'
+const ActivityIcon = { render: () => h(Icon, { name: 'calendar' }) }
 
 const sidebarCollapsed = computed(() => appStore.sidebarCollapsed)
 const mobileOpen = computed(() => appStore.mobileOpen)
@@ -730,6 +741,12 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
   if (withDashboard) {
     items.push({ path: '/dashboard', label: t('nav.dashboard'), icon: DashboardIcon })
   }
+  if (activity.status?.available) {
+    items.push({
+      path: activitiesPath, label: t('checkIn.activities'), icon: ActivityIcon, hideInSimpleMode: true,
+      children: [{ path: checkInPath, label: t('checkIn.checkIn'), icon: ActivityIcon }],
+    })
+  }
   items.push(
     { path: '/keys', label: t('nav.apiKeys'), icon: KeyIcon },
     { path: '/batch-image', label: t('nav.batchImage'), icon: BatchImageIcon, hideInSimpleMode: true, featureFlag: flagBatchImageAccess },
@@ -759,13 +776,8 @@ function finalizeNav(items: NavItem[]): NavItem[] {
   return authStore.isSimpleMode ? visible.filter(item => !item.hideInSimpleMode) : visible
 }
 
-// User navigation items (for regular users)
-const userNavItems = computed((): NavItem[] => finalizeNav(buildSelfNavItems(true)))
-
-// Personal navigation items (for admin's "My Account" section, without Dashboard).
-// Admins access 可用渠道 from this section just like regular users — there is no
-// separate admin entry, since the page is purely a user-facing view.
-const personalNavItems = computed((): NavItem[] => finalizeNav(buildSelfNavItems(false)))
+// Admins use the same personal navigation, without the regular user dashboard.
+const personalNavItems = computed((): NavItem[] => finalizeNav(buildSelfNavItems(!isAdmin.value)))
 
 // Custom menu items filtered by visibility
 const customMenuItemsForUser = computed(() => {
@@ -916,11 +928,16 @@ function isGroupActive(item: NavItem): boolean {
 function isGroupExpanded(item: NavItem): boolean {
   const override = groupExpandOverrides.value.get(item.path)
   if (override !== undefined) return override
-  return isGroupActive(item)
+  return (item.path === activitiesPath && route.path === activitiesPath) || isGroupActive(item)
 }
 
 function toggleGroup(item: NavItem) {
   groupExpandOverrides.value.set(item.path, !isGroupExpanded(item))
+}
+
+function openActivities(item: NavItem) {
+  groupExpandOverrides.value.set(item.path, true)
+  handleMenuItemClick(item.path)
 }
 
 /**

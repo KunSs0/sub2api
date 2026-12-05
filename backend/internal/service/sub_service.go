@@ -11,45 +11,60 @@ import (
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 )
 
-// SubService 是接入本平台的子服务（例如 photnt）。
-//
-// 子服务由代码中的注册表预先确定，管理端只负责“指定分组 / 启停”，
-// 不支持运行期新增或删除。新增子服务 = 在 subServiceRegistry 增加一条定义。
+const (
+	SubServiceTypeKey      = "key"
+	SubServiceTypeActivity = "activity"
+	CheckInSubServiceID    = "check-in"
+)
+
+// SubService is a built-in service with a type-specific configuration surface.
 type SubService struct {
-	ID          string `json:"id"`
-	DisplayName string `json:"display_name"`
-	Description string `json:"description,omitempty"`
-	GroupID     *int64 `json:"group_id"` // 管理员指定的分组；为空表示尚未配置
-	KeyName     string `json:"key_name"` // 自动开通的 Key 名称，同时作为归属标识
-	Enabled     bool   `json:"enabled"`
-	SortOrder   int    `json:"sort_order"`
+	ID          string    `json:"id"`
+	Type        string    `json:"type"`
+	DisplayName string    `json:"display_name"`
+	Description string    `json:"description,omitempty"`
+	GroupID     *int64    `json:"group_id"`
+	KeyName     string    `json:"key_name"`
+	Enabled     bool      `json:"enabled"`
+	SortOrder   int       `json:"sort_order"`
 	UpdatedAt   time.Time `json:"updated_at"`
+}
+
+func (s *SubService) IsKeyService() bool {
+	return s != nil && (s.Type == SubServiceTypeKey || s.Type == "")
 }
 
 // SubServiceDefinition 是子服务的静态定义（编译期确定）。
 type SubServiceDefinition struct {
 	ID          string
+	Type        string
 	DisplayName string
 	Description string
 	KeyName     string
 	SortOrder   int
 }
 
-// subServiceRegistry 预置的子服务清单。
-//
-// 新增子服务：在这里追加一条定义，然后在管理端为其指定分组即可。
 var subServiceRegistry = []SubServiceDefinition{
 	{
 		ID:          "photnt",
+		Type:        SubServiceTypeKey,
 		DisplayName: "Photnt 图像",
 		Description: "photnt 图像应用",
 		KeyName:     "photnt",
 		SortOrder:   10,
 	},
+	{
+		ID:          CheckInSubServiceID,
+		Type:        SubServiceTypeActivity,
+		DisplayName: "签到活动",
+		Description: "管理周签到、固定奖励和消费激励",
+		SortOrder:   20,
+	},
 }
 
 var (
 	ErrSubServiceNotFound     = infraerrors.NotFound("SUB_SERVICE_NOT_FOUND", "sub service not found")
+	ErrSubServiceNotKey       = infraerrors.BadRequest("SUB_SERVICE_NOT_KEY", "this operation is only available for API key services")
 	ErrSubServiceDisabled     = infraerrors.Forbidden("SUB_SERVICE_DISABLED", "sub service is disabled")
 	ErrSubServiceNoGroup      = infraerrors.BadRequest("SUB_SERVICE_GROUP_REQUIRED", "sub service group is not configured")
 	ErrSubServiceGroupInvalid = infraerrors.BadRequest("SUB_SERVICE_GROUP_INVALID", "sub service group is not available")
@@ -91,21 +106,7 @@ func (s *SettingService) ListSubServices(ctx context.Context) ([]SubService, err
 
 	out := make([]SubService, 0, len(subServiceRegistry))
 	for _, definition := range subServiceRegistry {
-		item := SubService{
-			ID:          definition.ID,
-			DisplayName: definition.DisplayName,
-			Description: definition.Description,
-			KeyName:     definition.KeyName,
-			SortOrder:   definition.SortOrder,
-			Enabled:     true,
-		}
-		if cfg, ok := configs[definition.ID]; ok {
-			item.GroupID = cfg.GroupID
-			if cfg.Enabled != nil {
-				item.Enabled = *cfg.Enabled
-			}
-		}
-		out = append(out, item)
+		out = append(out, resolveSubService(definition, configs[definition.ID]))
 	}
 
 	sort.SliceStable(out, func(i, j int) bool {
@@ -133,21 +134,24 @@ func (s *SettingService) GetSubService(ctx context.Context, id string) (*SubServ
 		return nil, err
 	}
 
-	item := &SubService{
+	item := resolveSubService(definition, configs[definition.ID])
+	return &item, nil
+}
+
+func resolveSubService(definition SubServiceDefinition, cfg subServiceConfig) SubService {
+	item := SubService{
 		ID:          definition.ID,
+		Type:        definition.Type,
 		DisplayName: definition.DisplayName,
 		Description: definition.Description,
 		KeyName:     definition.KeyName,
 		SortOrder:   definition.SortOrder,
-		Enabled:     true,
 	}
-	if cfg, ok := configs[definition.ID]; ok {
+	if item.IsKeyService() {
 		item.GroupID = cfg.GroupID
-		if cfg.Enabled != nil {
-			item.Enabled = *cfg.Enabled
-		}
+		item.Enabled = cfg.Enabled == nil || *cfg.Enabled
 	}
-	return item, nil
+	return item
 }
 
 // UpdateSubServiceConfig 更新预置子服务的分组与启停状态。
@@ -156,8 +160,12 @@ func (s *SettingService) UpdateSubServiceConfig(ctx context.Context, id string, 
 		return nil, ErrServiceUnavailable
 	}
 	id = strings.ToLower(strings.TrimSpace(id))
-	if _, ok := findSubServiceDefinition(id); !ok {
+	definition, ok := findSubServiceDefinition(id)
+	if !ok {
 		return nil, ErrSubServiceNotFound
+	}
+	if definition.Type != SubServiceTypeKey {
+		return nil, ErrSubServiceNotKey
 	}
 
 	configs, err := s.loadSubServiceConfigs(ctx)

@@ -99,6 +99,10 @@ func (h *SubServiceHandler) ListModels(c *gin.Context) {
 		response.ErrorFrom(c, err)
 		return
 	}
+	if !svc.IsKeyService() {
+		response.ErrorFrom(c, service.ErrSubServiceNotKey)
+		return
+	}
 	if !svc.Enabled {
 		response.ErrorFrom(c, service.ErrSubServiceDisabled)
 		return

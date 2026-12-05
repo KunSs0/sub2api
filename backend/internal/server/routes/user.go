@@ -98,6 +98,14 @@ func RegisterUserRoutes(
 			}
 		}
 
+		if activity := h.CheckInActivity; activity != nil {
+			activities := authenticated.Group("/activities")
+			activities.GET("", activity.ListActivities)
+			activities.GET("/check-in", activity.Status)
+			activities.POST("/check-in/sign", activity.Sign)
+			activities.GET("/check-in/rewards", panelRateLimiter.Heavy(), activity.UserRewards)
+		}
+
 		// 用户可用分组（非管理员接口）
 		groups := authenticated.Group("/groups")
 		{

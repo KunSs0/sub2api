@@ -375,6 +375,21 @@ func (s *APIKeyService) SetConcurrencyService(concurrencyService *ConcurrencySer
 	s.concurrencyService = concurrencyService
 }
 
+// GetAPIKeySpendableBalance resolves funds available for API billing when the
+// authentication snapshot shows no ordinary balance. Cash-only callers keep
+// using the ordinary balance field.
+func (s *APIKeyService) GetAPIKeySpendableBalance(ctx context.Context, user *User) (float64, error) {
+	if user == nil {
+		return 0, ErrUserNotFound
+	}
+	if repo, ok := s.userRepo.(interface {
+		GetAPIUsageSpendableBalance(context.Context, int64) (float64, error)
+	}); ok {
+		return repo.GetAPIUsageSpendableBalance(ctx, user.ID)
+	}
+	return user.Balance, nil
+}
+
 func (s *APIKeyService) compileAPIKeyIPRules(apiKey *APIKey) {
 	if apiKey == nil {
 		return

@@ -71,6 +71,7 @@ type Handlers struct {
 	AsyncImage       *AsyncImageHandler
 	BatchImage       *BatchImageHandler
 	SubService       *SubServiceHandler
+	CheckInActivity  *CheckInActivityHandler
 }
 
 // BuildInfo contains build-time information
