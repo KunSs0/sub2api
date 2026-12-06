@@ -212,6 +212,36 @@ func (s *DashboardService) GetGroupStatsWithUsageFilters(ctx context.Context, st
 	return s.GetGroupStatsWithFilters(ctx, startTime, endTime, filters.UserID, filters.APIKeyID, filters.AccountID, filters.GroupID, filters.RequestType, filters.Stream, filters.BillingType)
 }
 
+// GetAccountGroupStatsWithUsageFilters 返回「分组 × 上游账号」维度的用量（账户使用分布面板）。
+func (s *DashboardService) GetAccountGroupStatsWithUsageFilters(ctx context.Context, startTime, endTime time.Time, filters usagestats.UsageLogFilters) ([]usagestats.AccountGroupStat, error) {
+	type accountGroupStatsWithFiltersRepo interface {
+		GetAccountGroupStatsWithUsageFilters(context.Context, time.Time, time.Time, usagestats.UsageLogFilters) ([]usagestats.AccountGroupStat, error)
+	}
+	if repo, ok := s.usageRepo.(accountGroupStatsWithFiltersRepo); ok {
+		stats, err := repo.GetAccountGroupStatsWithUsageFilters(ctx, startTime, endTime, filters)
+		if err != nil {
+			return nil, fmt.Errorf("get account group stats with usage filters: %w", err)
+		}
+		return stats, nil
+	}
+	return nil, nil
+}
+
+// GetUserModelStatsWithUsageFilters 返回「用户 × 模型」维度的用量（用户使用分布面板）。
+func (s *DashboardService) GetUserModelStatsWithUsageFilters(ctx context.Context, startTime, endTime time.Time, filters usagestats.UsageLogFilters) ([]usagestats.UserModelStat, error) {
+	type userModelStatsWithFiltersRepo interface {
+		GetUserModelStatsWithUsageFilters(context.Context, time.Time, time.Time, usagestats.UsageLogFilters) ([]usagestats.UserModelStat, error)
+	}
+	if repo, ok := s.usageRepo.(userModelStatsWithFiltersRepo); ok {
+		stats, err := repo.GetUserModelStatsWithUsageFilters(ctx, startTime, endTime, filters)
+		if err != nil {
+			return nil, fmt.Errorf("get user model stats with usage filters: %w", err)
+		}
+		return stats, nil
+	}
+	return nil, nil
+}
+
 // GetGroupUsageSummary returns today's, yesterday's, and cumulative cost for all groups.
 func (s *DashboardService) GetGroupUsageSummary(ctx context.Context, todayStart time.Time) ([]usagestats.GroupUsageSummary, error) {
 	results, err := s.usageRepo.GetAllGroupUsageSummary(ctx, todayStart)

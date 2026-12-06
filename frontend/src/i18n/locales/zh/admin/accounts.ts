@@ -184,6 +184,11 @@ export default {
       },
       balance: {
         refresh: '刷新余额',
+        probeAll: '一键更新余额',
+        probingAll: '正在更新余额…',
+        probeAllCompleted: '已更新 {count} 个账号的余额',
+        probeAllPartial: '余额更新完成：成功 {success} 个，失败 {failed} 个',
+        probeAllFailed: '一键更新余额失败',
         probeFailed: '查询余额失败',
         selectFirst: '请先选择要刷新余额的账号',
         failed: '查询失败',
@@ -195,6 +200,8 @@ export default {
       },
 
       upstreamBilling: {
+        probeAll: '一键更新上游倍率',
+        probingAll: '正在更新上游倍率…',
         autoSyncGroup: '自动同步上游分组名称与备注',
         autoSyncGroupHint: '成功探测后，上游提供的名称和描述会覆盖本地名称与备注。账号倍率由单独的开关控制。',
         syncGroup: '同步上游分组名称与备注',
@@ -1365,6 +1372,20 @@ export default {
       bedrockApiKeyLeaveEmpty: '留空以保持当前密钥',
       apiKeyIsRequired: 'API Key 是必需的',
       leaveEmptyToKeep: '留空以保持当前密钥',
+      modelMismatchIgnore: {
+        title: '模型一致性忽略后缀',
+        placeholder: '例如：-vip，多个用逗号分隔',
+        hint: '上游响应省略映射后缀时（如映射到 xxx-vip 但回显 xxx），这些后缀差异不再记为模型不一致；留空则严格比对。',
+      },
+      balanceProbe: {
+        title: '上游余额探测（可选）',
+        hint: '仅 NewAPI 系中转站需要：填写个人设置里的访问令牌和用户 ID 后，账号列表可读取上游余额。',
+        accessToken: '访问令牌',
+        accessTokenPlaceholder: 'NewAPI 访问令牌，不是 sk- 开头的 API Key',
+        accessTokenConfigured: '已配置，留空保持不变',
+        userId: '用户 ID',
+        userIdPlaceholder: 'NewAPI 用户 ID（数字）',
+      },
       // Upstream type
       upstream: {
         baseUrl: '上游 Base URL',

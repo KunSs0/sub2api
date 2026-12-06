@@ -272,12 +272,78 @@ func isUpstreamResponseModelTerminalEvent(eventType string) bool {
 }
 
 func upstreamModelMismatch(sentModel, responseModel string) *bool {
+	return upstreamModelMismatchForAccount(nil, sentModel, responseModel)
+}
+
+// UpstreamModelMismatchIgnoreSuffixesExtraKey 账号级配置：上游回显的模型名可能省略
+// 映射后缀（例如账号映射到 gemini-4-hydrogen-vip，上游回 gemini-4-hydrogen）。
+// 在该账号 extra 里配置形如 ["-vip"] 的后缀列表后，这些后缀差异不再计为不一致。
+const UpstreamModelMismatchIgnoreSuffixesExtraKey = "upstream_model_mismatch_ignore_suffixes"
+
+// accountUpstreamModelMismatchIgnoreSuffixes 读取账号配置的忽略后缀，兼容数组与逗号分隔字符串。
+func accountUpstreamModelMismatchIgnoreSuffixes(account *Account) []string {
+	if account == nil || len(account.Extra) == 0 {
+		return nil
+	}
+	raw, ok := account.Extra[UpstreamModelMismatchIgnoreSuffixesExtraKey]
+	if !ok || raw == nil {
+		return nil
+	}
+	switch v := raw.(type) {
+	case []string:
+		return v
+	case []any:
+		out := make([]string, 0, len(v))
+		for _, item := range v {
+			if text, ok := item.(string); ok {
+				out = append(out, text)
+			}
+		}
+		return out
+	case string:
+		parts := strings.Split(v, ",")
+		out := make([]string, 0, len(parts))
+		for _, part := range parts {
+			if trimmed := strings.TrimSpace(part); trimmed != "" {
+				out = append(out, trimmed)
+			}
+		}
+		return out
+	default:
+		return nil
+	}
+}
+
+// upstreamModelMismatchForAccount 在通用判定基础上应用账号级忽略后缀。
+func upstreamModelMismatchForAccount(account *Account, sentModel, responseModel string) *bool {
 	responseModel = strings.TrimSpace(responseModel)
 	if responseModel == "" {
 		return nil
 	}
 	sentModel = strings.TrimSpace(sentModel)
-	mismatch := sentModel == "" || !upstreamModelsMatchForAudit(sentModel, responseModel)
+	if sentModel == "" {
+		mismatch := true
+		return &mismatch
+	}
+	if upstreamModelsMatchForAudit(sentModel, responseModel) {
+		mismatch := false
+		return &mismatch
+	}
+	lowerSent := strings.ToLower(sentModel)
+	for _, suffix := range accountUpstreamModelMismatchIgnoreSuffixes(account) {
+		trimmed := strings.TrimSpace(suffix)
+		if trimmed == "" || len(trimmed) >= len(sentModel) {
+			continue
+		}
+		if strings.HasSuffix(lowerSent, strings.ToLower(trimmed)) {
+			base := sentModel[:len(sentModel)-len(trimmed)]
+			if strings.EqualFold(base, responseModel) {
+				mismatch := false
+				return &mismatch
+			}
+		}
+	}
+	mismatch := true
 	return &mismatch
 }
 

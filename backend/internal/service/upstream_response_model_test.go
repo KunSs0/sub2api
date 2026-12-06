@@ -286,3 +286,25 @@ func TestObservedUpstreamResponseServiceTierFromContext(t *testing.T) {
 	observer.ObserveOpenAI([]byte(`{"type":"response.completed","response":{"id":"resp_1","model":"gpt-5.6-sol","service_tier":"default"}}`), "response.completed")
 	require.Equal(t, "default", observedUpstreamResponseServiceTier(c))
 }
+
+func TestUpstreamModelMismatchHonorsAccountIgnoreSuffixes(t *testing.T) {
+	account := &Account{Extra: map[string]any{
+		UpstreamModelMismatchIgnoreSuffixesExtraKey: []string{"-vip"},
+	}}
+	if got := upstreamModelMismatchForAccount(account, "gemini-4-hydrogen-vip", "gemini-4-hydrogen"); got == nil || *got {
+		t.Fatalf("expected suffix-ignored match, got %v", got)
+	}
+	if got := upstreamModelMismatchForAccount(account, "gemini-4-neon-vip", "gemini-4-hydrogen"); got == nil || !*got {
+		t.Fatalf("expected different base model to stay mismatched, got %v", got)
+	}
+	noConfig := &Account{Extra: map[string]any{}}
+	if got := upstreamModelMismatchForAccount(noConfig, "gemini-4-hydrogen-vip", "gemini-4-hydrogen"); got == nil || !*got {
+		t.Fatalf("expected mismatch without config, got %v", got)
+	}
+	stringCfg := &Account{Extra: map[string]any{
+		UpstreamModelMismatchIgnoreSuffixesExtraKey: "-vip, -pro",
+	}}
+	if got := upstreamModelMismatchForAccount(stringCfg, "gpt-6.2-astra-pro", "gpt-6.2-astra"); got == nil || *got {
+		t.Fatalf("expected comma-separated config to match, got %v", got)
+	}
+}

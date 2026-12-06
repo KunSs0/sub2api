@@ -9,6 +9,8 @@ import type {
   TrendDataPoint,
   ModelStat,
   GroupStat,
+  AccountGroupStat,
+  UserModelStat,
   ApiKeyUsageTrendPoint,
   UserUsageTrendPoint,
   UserSpendingRankingResponse,
@@ -134,6 +136,8 @@ export interface DashboardSnapshotV2Params extends TrendParams {
   include_trend?: boolean
   include_model_stats?: boolean
   include_group_stats?: boolean
+  include_account_group_stats?: boolean
+  include_user_model_stats?: boolean
   include_users_trend?: boolean
   users_trend_limit?: number
 }
@@ -151,6 +155,8 @@ export interface DashboardSnapshotV2Response {
   trend?: TrendDataPoint[]
   models?: ModelStat[]
   groups?: GroupStat[]
+  account_groups?: AccountGroupStat[]
+  user_models?: UserModelStat[]
   users_trend?: UserUsageTrendPoint[]
 }
 

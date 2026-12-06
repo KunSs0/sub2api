@@ -2133,6 +2133,31 @@ export interface GroupStat {
   account_cost?: number // 账号成本（仅管理员接口返回）
 }
 
+// 分组 × 上游账号 维度的用量（账户使用分布面板）
+export interface AccountGroupStat {
+  group_id: number
+  group_name: string
+  account_id: number
+  account_name: string
+  requests: number
+  total_tokens: number
+  cost: number
+  actual_cost: number
+  account_cost?: number
+}
+
+// 用户 × 模型 维度的用量（用户使用分布面板）
+export interface UserModelStat {
+  user_id: number
+  email: string
+  username: string
+  model: string
+  requests: number
+  total_tokens: number
+  cost: number
+  actual_cost: number
+}
+
 export interface UserBreakdownItem {
   user_id: number
   email: string

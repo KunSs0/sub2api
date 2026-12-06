@@ -240,7 +240,10 @@
                 </div>
               </div>
             </div>
-            <div v-if="showAccountBilling && row.account_rate_multiplier != null" class="mt-0.5 text-[11px] text-orange-500 dark:text-orange-400">
+            <div v-if="upstreamRateFor(row) != null" class="mt-0.5 text-[11px] text-orange-500 dark:text-orange-400" :title="t('usage.upstreamBilledHint', { rate: upstreamRateFor(row) })">
+              {{ t('usage.upstreamBilled') }} ${{ upstreamBilled(row).toFixed(6) }} ×{{ upstreamRateFor(row) }}
+            </div>
+            <div v-else-if="showAccountBilling && row.account_rate_multiplier != null" class="mt-0.5 text-[11px] text-orange-500 dark:text-orange-400">
               A ${{ accountBilled(row).toFixed(6) }}
             </div>
           </div>
@@ -607,6 +610,21 @@ function accountBilled(row: { total_cost?: number | null; account_stats_cost?: n
   return Number.isNaN(result) ? 0 : result
 }
 
+// 上游声明倍率（来自账号探测）；没有则返回 null，回退到原来的 A 行显示。
+function upstreamRateFor(row: { account_id?: number | null }): number | null {
+  const accountID = row.account_id
+  if (accountID == null) return null
+  const rate = props.upstreamRates?.[accountID]
+  return typeof rate === 'number' && Number.isFinite(rate) && rate > 0 ? rate : null
+}
+
+// 上游换算价：标准计费（或账号统计成本）× 上游倍率。
+function upstreamBilled(row: { total_cost?: number | null; account_stats_cost?: number | null; account_id?: number | null }): number {
+  const base = row.account_stats_cost != null ? row.account_stats_cost : (row.total_cost ?? 0)
+  const result = base * (upstreamRateFor(row) ?? 0)
+  return Number.isNaN(result) ? 0 : result
+}
+
 
 import DataTable from '@/components/common/DataTable.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
@@ -625,6 +643,8 @@ interface Props {
   defaultSortOrder?: 'asc' | 'desc'
   showAccountBilling?: boolean
   showUpstreamEndpoint?: boolean
+  /** 账号 ID → 上游声明倍率，用于在费用下方显示上游换算价 */
+  upstreamRates?: Record<number, number>
   /** 嵌入统一卡片内使用：去掉自身卡片外观 */
   flat?: boolean
 }

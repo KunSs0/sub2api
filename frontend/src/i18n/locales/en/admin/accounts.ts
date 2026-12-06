@@ -338,6 +338,11 @@ export default {
       },
       balance: {
         refresh: 'Refresh Balance',
+        probeAll: 'Update All Balances',
+        probingAll: 'Updating balances…',
+        probeAllCompleted: 'Updated balances for {count} accounts',
+        probeAllPartial: 'Balance update finished: {success} succeeded, {failed} failed',
+        probeAllFailed: 'Failed to update all balances',
         probeFailed: 'Failed to query balance',
         selectFirst: 'Select accounts to refresh balance first',
         failed: 'Failed',
@@ -349,6 +354,8 @@ export default {
       },
 
       upstreamBilling: {
+        probeAll: 'Update All Upstream Rates',
+        probingAll: 'Updating upstream rates…',
         autoSyncGroup: 'Auto-sync upstream group name and notes',
         autoSyncGroupHint: 'A successful probe replaces the local name and notes with any text the upstream provides. Account rate sync is controlled separately.',
         syncGroup: 'Sync upstream group name and notes',
@@ -1253,6 +1260,20 @@ export default {
       bedrockApiKeyLeaveEmpty: 'Leave empty to keep current key',
       apiKeyIsRequired: 'API Key is required',
       leaveEmptyToKeep: 'Leave empty to keep current key',
+      modelMismatchIgnore: {
+        title: 'Model Mismatch Ignore Suffixes',
+        placeholder: 'e.g. -vip, comma separated',
+        hint: 'When the upstream drops a mapping suffix (mapped to xxx-vip but reports xxx), these suffixes are no longer flagged as a model mismatch. Leave empty for strict comparison.',
+      },
+      balanceProbe: {
+        title: 'Upstream Balance Probe (optional)',
+        hint: 'Only needed for NewAPI-based relays: fill in the access token and user ID from your profile so the account list can read the upstream balance.',
+        accessToken: 'Access Token',
+        accessTokenPlaceholder: 'NewAPI access token, not the sk- API key',
+        accessTokenConfigured: 'Configured — leave empty to keep',
+        userId: 'User ID',
+        userIdPlaceholder: 'NewAPI user ID (numeric)',
+      },
       // Upstream type
       upstream: {
         baseUrl: 'Upstream Base URL',

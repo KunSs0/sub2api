@@ -264,6 +264,53 @@
           <p class="input-hint">{{ t('admin.accounts.leaveEmptyToKeep') }}</p>
         </div>
 
+        <!-- 上游余额探测（NewAPI 系中转） -->
+        <div class="border-t border-gray-200 pt-4 dark:border-dark-600">
+          <label class="input-label">{{ t('admin.accounts.balanceProbe.title') }}</label>
+          <p class="input-hint mb-3">{{ t('admin.accounts.balanceProbe.hint') }}</p>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label class="input-label">{{ t('admin.accounts.balanceProbe.accessToken') }}</label>
+              <input
+                v-model="editBalanceAccessToken"
+                type="password"
+                class="input font-mono"
+                autocomplete="new-password"
+                data-1p-ignore
+                data-lpignore="true"
+                data-bwignore="true"
+                :placeholder="
+                  hasExistingBalanceAccessToken
+                    ? t('admin.accounts.balanceProbe.accessTokenConfigured')
+                    : t('admin.accounts.balanceProbe.accessTokenPlaceholder')
+                "
+              />
+              <p class="input-hint">{{ t('admin.accounts.leaveEmptyToKeep') }}</p>
+            </div>
+            <div>
+              <label class="input-label">{{ t('admin.accounts.balanceProbe.userId') }}</label>
+              <input
+                v-model="editBalanceUserId"
+                type="text"
+                class="input font-mono"
+                :placeholder="t('admin.accounts.balanceProbe.userIdPlaceholder')"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- 上游模型名一致性（账号级） -->
+        <div class="border-t border-gray-200 pt-4 dark:border-dark-600">
+          <label class="input-label">{{ t('admin.accounts.modelMismatchIgnore.title') }}</label>
+          <input
+            v-model="editModelMismatchIgnoreSuffixes"
+            type="text"
+            class="input font-mono"
+            :placeholder="t('admin.accounts.modelMismatchIgnore.placeholder')"
+          />
+          <p class="input-hint">{{ t('admin.accounts.modelMismatchIgnore.hint') }}</p>
+        </div>
+
         <!-- Model Restriction Section (不适用于 Antigravity) -->
         <div
           v-if="account.platform !== 'antigravity'"
@@ -3678,6 +3725,15 @@ interface TempUnschedRuleForm {
 const submitting = ref(false)
 const editBaseUrl = ref('https://api.anthropic.com')
 const editApiKey = ref('')
+// 上游余额探测（NewAPI 系）：访问令牌为敏感凭据，后端只返回 has_balance_access_token。
+const editBalanceAccessToken = ref('')
+const editBalanceUserId = ref('')
+// 账号级：上游模型名一致性忽略后缀（如 -vip），避免映射后缀被误报为模型不一致。
+const UPSTREAM_MODEL_MISMATCH_IGNORE_SUFFIXES_KEY = 'upstream_model_mismatch_ignore_suffixes'
+const editModelMismatchIgnoreSuffixes = ref('')
+const hasExistingBalanceAccessToken = computed(
+  () => props.account?.credentials_status?.has_balance_access_token === true
+)
 
 // ── 国产供应商（Kimi / Zhipu / DeepSeek）account_mode / api_protocol 编辑 ──
 // account_mode 决定额度/余额监控路径，api_protocol 决定转发端点与格式；
@@ -5089,6 +5145,14 @@ const syncFormFromAccount = (newAccount: Account | null) => {
     selectedErrorCodes.value = []
   }
   editApiKey.value = ''
+  const balanceProbeCredentials = (newAccount.credentials as Record<string, unknown> | undefined) || {}
+  editBalanceUserId.value =
+    typeof balanceProbeCredentials.balance_user_id === 'string' ? balanceProbeCredentials.balance_user_id : ''
+  editBalanceAccessToken.value = ''
+  const ignoreSuffixes = (newAccount.extra as Record<string, unknown> | undefined)?.[UPSTREAM_MODEL_MISMATCH_IGNORE_SUFFIXES_KEY]
+  editModelMismatchIgnoreSuffixes.value = Array.isArray(ignoreSuffixes)
+    ? ignoreSuffixes.filter((item): item is string => typeof item === 'string').join(', ')
+    : ''
   savedBillingBaseUrl.value = billingBaseUrl.value
 }
 
@@ -5793,6 +5857,18 @@ const handleSubmit = async () => {
         return
       }
 
+      // 上游余额探测（NewAPI）：令牌留空表示保持不变（后端保留敏感键），用户 ID 留空即清除。
+      const balanceAccessToken = editBalanceAccessToken.value.trim()
+      if (balanceAccessToken) {
+        newCredentials.balance_access_token = balanceAccessToken
+      }
+      const balanceUserId = editBalanceUserId.value.trim()
+      if (balanceUserId) {
+        newCredentials.balance_user_id = balanceUserId
+      } else {
+        delete newCredentials.balance_user_id
+      }
+
       // Add model mapping if configured（OpenAI 开启自动透传时保留现有映射，不再编辑）
       if (shouldApplyModelMapping) {
         const modelMapping = buildModelRestrictionMapping()
@@ -6031,6 +6107,22 @@ const handleSubmit = async () => {
       }
 
       updatePayload.credentials = newCredentials
+
+      // 账号级：上游模型名一致性忽略后缀（例如 -vip），避免映射后缀被误报为模型不一致。
+      const extraBase: Record<string, unknown> = {
+        ...((props.account.extra as Record<string, unknown>) || {}),
+        ...((updatePayload.extra as Record<string, unknown>) || {})
+      }
+      const ignoreSuffixes = editModelMismatchIgnoreSuffixes.value
+        .split(/[,，\s]+/)
+        .map(item => item.trim())
+        .filter(Boolean)
+      if (ignoreSuffixes.length > 0) {
+        extraBase[UPSTREAM_MODEL_MISMATCH_IGNORE_SUFFIXES_KEY] = ignoreSuffixes
+      } else {
+        delete extraBase[UPSTREAM_MODEL_MISMATCH_IGNORE_SUFFIXES_KEY]
+      }
+      updatePayload.extra = extraBase
     }
 
     // OpenAI/Grok OAuth: persist model mapping to credentials

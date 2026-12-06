@@ -29,11 +29,13 @@ type dashboardSnapshotV2Response struct {
 	EndDate     string `json:"end_date"`
 	Granularity string `json:"granularity"`
 
-	Stats      *dashboardSnapshotV2Stats        `json:"stats,omitempty"`
-	Trend      []usagestats.TrendDataPoint      `json:"trend,omitempty"`
-	Models     []usagestats.ModelStat           `json:"models,omitempty"`
-	Groups     []usagestats.GroupStat           `json:"groups,omitempty"`
-	UsersTrend []usagestats.UserUsageTrendPoint `json:"users_trend,omitempty"`
+	Stats         *dashboardSnapshotV2Stats        `json:"stats,omitempty"`
+	Trend         []usagestats.TrendDataPoint      `json:"trend,omitempty"`
+	Models        []usagestats.ModelStat           `json:"models,omitempty"`
+	Groups        []usagestats.GroupStat           `json:"groups,omitempty"`
+	AccountGroups []usagestats.AccountGroupStat    `json:"account_groups,omitempty"`
+	UserModels    []usagestats.UserModelStat       `json:"user_models,omitempty"`
+	UsersTrend    []usagestats.UserUsageTrendPoint `json:"users_trend,omitempty"`
 }
 
 type dashboardSnapshotV2Filters struct {
@@ -67,6 +69,8 @@ type dashboardSnapshotV2CacheKey struct {
 	IncludeTrend          bool   `json:"include_trend"`
 	IncludeModels         bool   `json:"include_models"`
 	IncludeGroups         bool   `json:"include_groups"`
+	IncludeAccountGroups  bool   `json:"include_account_groups"`
+	IncludeUserModels     bool   `json:"include_user_models"`
 	IncludeUsersTrend     bool   `json:"include_users_trend"`
 	UsersTrendLimit       int    `json:"users_trend_limit"`
 }
@@ -82,6 +86,8 @@ func (h *DashboardHandler) GetSnapshotV2(c *gin.Context) {
 	includeTrend := parseBoolQueryWithDefault(c.Query("include_trend"), true)
 	includeModels := parseBoolQueryWithDefault(c.Query("include_model_stats"), true)
 	includeGroups := parseBoolQueryWithDefault(c.Query("include_group_stats"), false)
+	includeAccountGroups := parseBoolQueryWithDefault(c.Query("include_account_group_stats"), false)
+	includeUserModels := parseBoolQueryWithDefault(c.Query("include_user_model_stats"), false)
 	includeUsersTrend := parseBoolQueryWithDefault(c.Query("include_users_trend"), false)
 	usersTrendLimit := 12
 	if raw := strings.TrimSpace(c.Query("users_trend_limit")); raw != "" {
@@ -114,6 +120,8 @@ func (h *DashboardHandler) GetSnapshotV2(c *gin.Context) {
 		IncludeTrend:          includeTrend,
 		IncludeModels:         includeModels,
 		IncludeGroups:         includeGroups,
+		IncludeAccountGroups:  includeAccountGroups,
+		IncludeUserModels:     includeUserModels,
 		IncludeUsersTrend:     includeUsersTrend,
 		UsersTrendLimit:       usersTrendLimit,
 	})
@@ -130,6 +138,8 @@ func (h *DashboardHandler) GetSnapshotV2(c *gin.Context) {
 			includeTrend,
 			includeModels,
 			includeGroups,
+			includeAccountGroups,
+			includeUserModels,
 			includeUsersTrend,
 			usersTrendLimit,
 		)
@@ -155,7 +165,7 @@ func (h *DashboardHandler) buildSnapshotV2Response(
 	startTime, endTime time.Time,
 	granularity string,
 	filters *dashboardSnapshotV2Filters,
-	includeStats, includeTrend, includeModels, includeGroups, includeUsersTrend bool,
+	includeStats, includeTrend, includeModels, includeGroups, includeAccountGroups, includeUserModels, includeUsersTrend bool,
 	usersTrendLimit int,
 ) (*dashboardSnapshotV2Response, error) {
 	resp := &dashboardSnapshotV2Response{
@@ -240,6 +250,48 @@ func (h *DashboardHandler) buildSnapshotV2Response(
 			return nil, errors.New("failed to get group statistics")
 		}
 		resp.Groups = groups
+	}
+
+	if includeAccountGroups {
+		accountGroups, _, err := h.getAccountGroupStatsCached(
+			ctx,
+			startTime,
+			endTime,
+			filters.UserID,
+			filters.APIKeyID,
+			filters.AccountID,
+			filters.GroupID,
+			filters.RequestType,
+			filters.Stream,
+			filters.NativeCompactionV2,
+			filters.BillingType,
+			filters.UpstreamModelMismatch,
+		)
+		// 新增面板失败时不影响其余图表：跳过该块即可。
+		if err == nil {
+			resp.AccountGroups = accountGroups
+		}
+	}
+
+	if includeUserModels {
+		userModels, _, err := h.getUserModelStatsCached(
+			ctx,
+			startTime,
+			endTime,
+			filters.UserID,
+			filters.APIKeyID,
+			filters.AccountID,
+			filters.GroupID,
+			filters.RequestType,
+			filters.Stream,
+			filters.NativeCompactionV2,
+			filters.BillingType,
+			filters.UpstreamModelMismatch,
+		)
+		// 新增面板失败时不影响其余图表：跳过该块即可。
+		if err == nil {
+			resp.UserModels = userModels
+		}
 	}
 
 	if includeUsersTrend {

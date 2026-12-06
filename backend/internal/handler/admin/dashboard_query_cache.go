@@ -10,11 +10,13 @@ import (
 )
 
 var (
-	dashboardTrendCache        = newSnapshotCache(30 * time.Second)
-	dashboardModelStatsCache   = newSnapshotCache(30 * time.Second)
-	dashboardGroupStatsCache   = newSnapshotCache(30 * time.Second)
-	dashboardUsersTrendCache   = newSnapshotCache(30 * time.Second)
-	dashboardAPIKeysTrendCache = newSnapshotCache(30 * time.Second)
+	dashboardTrendCache             = newSnapshotCache(30 * time.Second)
+	dashboardModelStatsCache        = newSnapshotCache(30 * time.Second)
+	dashboardGroupStatsCache        = newSnapshotCache(30 * time.Second)
+	dashboardAccountGroupStatsCache = newSnapshotCache(30 * time.Second)
+	dashboardUserModelStatsCache    = newSnapshotCache(30 * time.Second)
+	dashboardUsersTrendCache        = newSnapshotCache(30 * time.Second)
+	dashboardAPIKeysTrendCache      = newSnapshotCache(30 * time.Second)
 )
 
 type dashboardTrendCacheKey struct {
@@ -194,6 +196,82 @@ func (h *DashboardHandler) getGroupStatsCached(
 		return nil, hit, err
 	}
 	stats, err := snapshotPayloadAs[[]usagestats.GroupStat](entry.Payload)
+	return stats, hit, err
+}
+
+// getAccountGroupStatsCached 缓存「分组 × 上游账号」用量，供账户使用分布面板使用。
+func (h *DashboardHandler) getAccountGroupStatsCached(
+	ctx context.Context,
+	startTime, endTime time.Time,
+	userID, apiKeyID, accountID, groupID int64,
+	requestType *int16,
+	stream *bool,
+	nativeCompactionV2 *bool,
+	billingType *int8,
+	upstreamModelMismatch *bool,
+) ([]usagestats.AccountGroupStat, bool, error) {
+	key := mustMarshalDashboardCacheKey(dashboardModelGroupCacheKey{
+		StartTime:             startTime.UTC().Format(time.RFC3339),
+		EndTime:               endTime.UTC().Format(time.RFC3339),
+		UserID:                userID,
+		APIKeyID:              apiKeyID,
+		AccountID:             accountID,
+		GroupID:               groupID,
+		RequestType:           requestType,
+		Stream:                stream,
+		NativeCompactionV2:    nativeCompactionV2,
+		BillingType:           billingType,
+		UpstreamModelMismatch: upstreamModelMismatch,
+	})
+	entry, hit, err := dashboardAccountGroupStatsCache.GetOrLoad(key, func() (any, error) {
+		return h.dashboardService.GetAccountGroupStatsWithUsageFilters(ctx, startTime, endTime, usagestats.UsageLogFilters{
+			UserID: userID, APIKeyID: apiKeyID, AccountID: accountID, GroupID: groupID,
+			RequestType: requestType, Stream: stream, NativeCompactionV2: nativeCompactionV2, BillingType: billingType,
+			UpstreamModelMismatch: upstreamModelMismatch,
+		})
+	})
+	if err != nil {
+		return nil, hit, err
+	}
+	stats, err := snapshotPayloadAs[[]usagestats.AccountGroupStat](entry.Payload)
+	return stats, hit, err
+}
+
+// getUserModelStatsCached 缓存「用户 × 模型」用量，供用户使用分布面板使用。
+func (h *DashboardHandler) getUserModelStatsCached(
+	ctx context.Context,
+	startTime, endTime time.Time,
+	userID, apiKeyID, accountID, groupID int64,
+	requestType *int16,
+	stream *bool,
+	nativeCompactionV2 *bool,
+	billingType *int8,
+	upstreamModelMismatch *bool,
+) ([]usagestats.UserModelStat, bool, error) {
+	key := mustMarshalDashboardCacheKey(dashboardModelGroupCacheKey{
+		StartTime:             startTime.UTC().Format(time.RFC3339),
+		EndTime:               endTime.UTC().Format(time.RFC3339),
+		UserID:                userID,
+		APIKeyID:              apiKeyID,
+		AccountID:             accountID,
+		GroupID:               groupID,
+		RequestType:           requestType,
+		Stream:                stream,
+		NativeCompactionV2:    nativeCompactionV2,
+		BillingType:           billingType,
+		UpstreamModelMismatch: upstreamModelMismatch,
+	})
+	entry, hit, err := dashboardUserModelStatsCache.GetOrLoad(key, func() (any, error) {
+		return h.dashboardService.GetUserModelStatsWithUsageFilters(ctx, startTime, endTime, usagestats.UsageLogFilters{
+			UserID: userID, APIKeyID: apiKeyID, AccountID: accountID, GroupID: groupID,
+			RequestType: requestType, Stream: stream, NativeCompactionV2: nativeCompactionV2, BillingType: billingType,
+			UpstreamModelMismatch: upstreamModelMismatch,
+		})
+	})
+	if err != nil {
+		return nil, hit, err
+	}
+	stats, err := snapshotPayloadAs[[]usagestats.UserModelStat](entry.Payload)
 	return stats, hit, err
 }
 

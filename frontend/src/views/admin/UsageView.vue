@@ -64,6 +64,20 @@
           <TokenUsageTrend :trend-data="trendData" :loading="chartsLoading" />
         </div>
       </div>
+      <!-- 使用分布：左侧分组→上游账号，右侧用户→模型 -->
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <AccountGroupDistribution
+          v-model:metric="accountGroupMetric"
+          :groups="accountGroupStats"
+          :loading="chartsLoading"
+          :upstream-rates="accountUpstreamRates"
+        />
+        <UserModelDistribution
+          v-model:metric="userModelMetric"
+          :rows="userModelStats"
+          :loading="chartsLoading"
+        />
+      </div>
       <!-- 明细区：tab 栏 + 筛选 + 内容收进同一张卡片，消除割裂感 -->
       <div class="card">
         <div class="flex flex-wrap items-center border-b border-gray-200 px-2 dark:border-dark-700 sm:px-4">
@@ -131,6 +145,7 @@
             :server-side-sort="true"
             :default-sort-key="'created_at'"
             :default-sort-order="'desc'"
+            :upstream-rates="accountUpstreamRates"
             @sort="handleSort"
             @userClick="handleUserClick"
             @ipGeoBatchFailed="handleIpGeoBatchFailed"
@@ -204,9 +219,10 @@ import { listErrorLogs } from '@/api/admin/ops'
 import type { OpsErrorLog } from '@/api/admin/ops'
 import ModelDistributionChart from '@/components/charts/ModelDistributionChart.vue'; import GroupDistributionChart from '@/components/charts/GroupDistributionChart.vue'; import TokenUsageTrend from '@/components/charts/TokenUsageTrend.vue'
 import EndpointDistributionChart from '@/components/charts/EndpointDistributionChart.vue'
+import AccountGroupDistribution from '@/components/charts/AccountGroupDistribution.vue'
+import UserModelDistribution from '@/components/charts/UserModelDistribution.vue'
 import Icon from '@/components/icons/Icon.vue'
-import type { AdminUsageLog, TrendDataPoint, ModelStat, GroupStat, EndpointStat, AdminUser } from '@/types'; import type { AdminUsageStatsResponse, AdminUsageQueryParams } from '@/api/admin/usage'
-
+import type { AdminUsageLog, TrendDataPoint, ModelStat, GroupStat, AccountGroupStat, UserModelStat, EndpointStat, AdminUser } from '@/types'; import type { AdminUsageStatsResponse, AdminUsageQueryParams } from '@/api/admin/usage'
 const { t } = useI18n()
 const appStore = useAppStore()
 type DistributionMetric = 'tokens' | 'actual_cost'
@@ -215,6 +231,9 @@ type ModelDistributionSource = 'requested' | 'upstream' | 'mapping'
 const route = useRoute()
 const usageStats = ref<AdminUsageStatsResponse | null>(null); const usageLogs = ref<AdminUsageLog[]>([]); const loading = ref(false); const exporting = ref(false)
 const trendData = ref<TrendDataPoint[]>([]); const requestedModelStats = ref<ModelStat[]>([]); const upstreamModelStats = ref<ModelStat[]>([]); const mappingModelStats = ref<ModelStat[]>([]); const groupStats = ref<GroupStat[]>([]); const chartsLoading = ref(false); const modelStatsLoading = ref(false); const granularity = ref<'day' | 'hour'>('hour')
+const accountGroupStats = ref<AccountGroupStat[]>([]); const accountGroupMetric = ref<'tokens' | 'actual_cost'>('tokens')
+const accountUpstreamRates = ref<Record<number, number>>({})
+const userModelStats = ref<UserModelStat[]>([]); const userModelMetric = ref<'tokens' | 'actual_cost'>('tokens')
 const modelDistributionMetric = ref<DistributionMetric>('tokens')
 const modelDistributionSource = ref<ModelDistributionSource>('requested')
 const loadedModelSources = reactive<Record<ModelDistributionSource, boolean>>({
@@ -510,11 +529,15 @@ const loadChartData = async () => {
       include_trend: true,
       include_model_stats: false,
       include_group_stats: true,
+      include_account_group_stats: true,
+      include_user_model_stats: true,
       include_users_trend: false
     })
     if (seq !== chartReqSeq) return
     trendData.value = snapshot.trend || []
     groupStats.value = snapshot.groups || []
+    accountGroupStats.value = snapshot.account_groups || []
+    userModelStats.value = snapshot.user_models || []
   } catch (error) { console.error('Failed to load chart data:', error) } finally { if (seq === chartReqSeq) chartsLoading.value = false }
 }
 const applyFilters = () => {
@@ -865,9 +888,27 @@ const handleColumnClickOutside = (event: MouseEvent) => {
   }
 }
 
+// 加载账号的上游声明倍率（sub2api 系探测结果），用于费用列的上游换算价。
+const loadAccountUpstreamRates = async () => {
+  try {
+    const res = await adminAPI.accounts.list(1, 1000)
+    const map: Record<number, number> = {}
+    for (const item of res.items || []) {
+      const rate = item.extra?.upstream_billing_probe?.data?.effective_rate_multiplier
+      if (typeof rate === 'number' && Number.isFinite(rate) && rate > 0) {
+        map[item.id] = rate
+      }
+    }
+    accountUpstreamRates.value = map
+  } catch (error) {
+    console.error('Failed to load account upstream rates:', error)
+  }
+}
+
 onMounted(() => {
   applyRouteQueryFilters()
   void loadRouteUserFilterLabel()
+  void loadAccountUpstreamRates()
   loadLogs()
   loadStats()
   loadModelStats(modelDistributionSource.value, true)

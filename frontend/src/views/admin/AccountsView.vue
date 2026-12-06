@@ -17,6 +17,28 @@
             @create="showCreate = true"
           >
             <template #after>
+              <button
+                class="btn btn-secondary px-2 md:px-3"
+                :disabled="probingAllBalances"
+                :title="t('admin.accounts.balance.probeAll')"
+                @click="handleProbeAllBalances"
+              >
+                <Icon name="dollar" size="sm" class="md:mr-1.5" />
+                <span class="hidden md:inline">
+                  {{ probingAllBalances ? t('admin.accounts.balance.probingAll') : t('admin.accounts.balance.probeAll') }}
+                </span>
+              </button>
+              <button
+                class="btn btn-secondary px-2 md:px-3"
+                :disabled="probingAllUpstreamBilling"
+                :title="t('admin.accounts.upstreamBilling.probeAll')"
+                @click="handleProbeAllUpstreamBilling"
+              >
+                <Icon name="sync" size="sm" class="md:mr-1.5" />
+                <span class="hidden md:inline">
+                  {{ probingAllUpstreamBilling ? t('admin.accounts.upstreamBilling.probingAll') : t('admin.accounts.upstreamBilling.probeAll') }}
+                </span>
+              </button>
               <!-- Auto Refresh Dropdown -->
               <div class="relative" ref="autoRefreshDropdownRef">
                 <button
@@ -676,6 +698,8 @@ const menu = reactive<{show:boolean, acc:Account|null, anchorRect:DOMRect|null}>
 const exportingData = ref(false)
 const probingUpstreamBilling = reactive(new Set<number>())
 const probingBalance = reactive(new Set<number>())
+const probingAllBalances = ref(false)
+const probingAllUpstreamBilling = ref(false)
 const syncingUpstreamGroup = reactive(new Set<number>())
 const upstreamBillingProbeGloballyEnabled = ref<boolean | undefined>(undefined)
 const upstreamBillingNow = ref(Date.now())
@@ -2040,6 +2064,62 @@ const handleBulkProbeUpstreamBilling = async () => {
     accountIDs.forEach(id => probingUpstreamBilling.delete(id))
   }
 }
+// 一键刷新全部账号的上游余额
+const handleProbeAllBalances = async () => {
+  if (probingAllBalances.value) return
+  probingAllBalances.value = true
+  try {
+    const results = await adminAPI.accounts.probeAllAccountBalances()
+    let patched = false
+    results.forEach(result => {
+      if (result.snapshot) {
+        patchAccountBalanceSnapshot(result.account_id, result.snapshot)
+        patched = true
+      }
+    })
+    if (patched) await refreshAccountsIncrementally()
+    const failed = results.filter(result => result.error).length
+    if (failed > 0) {
+      appStore.showError(t('admin.accounts.balance.probeAllPartial', { success: results.length - failed, failed }))
+    } else {
+      appStore.showSuccess(t('admin.accounts.balance.probeAllCompleted', { count: results.length }))
+    }
+  } catch (error) {
+    console.error('Failed to probe all balances:', error)
+    appStore.showError(extractApiErrorMessage(error, t('admin.accounts.balance.probeAllFailed')))
+  } finally {
+    probingAllBalances.value = false
+  }
+}
+
+// 一键刷新全部账号的上游声明倍率
+const handleProbeAllUpstreamBilling = async () => {
+  if (probingAllUpstreamBilling.value) return
+  probingAllUpstreamBilling.value = true
+  try {
+    const results = await adminAPI.accounts.probeAllUpstreamBilling()
+    let patched = false
+    results.forEach(result => {
+      if (result.snapshot) {
+        patchUpstreamBillingSnapshot(result.account_id, result.snapshot)
+        patched = true
+      }
+    })
+    if (patched) await refreshAccountsAfterUpstreamBillingProbe()
+    const failed = results.filter(result => result.error).length
+    if (failed > 0) {
+      appStore.showError(t('admin.accounts.upstreamBilling.batchPartial', { success: results.length - failed, failed }))
+    } else {
+      appStore.showSuccess(t('admin.accounts.upstreamBilling.batchCompleted', { count: results.length }))
+    }
+  } catch (error) {
+    console.error('Failed to probe all upstream billing:', error)
+    appStore.showError(extractApiErrorMessage(error, t('admin.accounts.upstreamBilling.probeFailed')))
+  } finally {
+    probingAllUpstreamBilling.value = false
+  }
+}
+
 const updateSchedulableInList = (accountIds: number[], schedulable: boolean) => {
   if (accountIds.length === 0) return
   const idSet = new Set(accountIds)

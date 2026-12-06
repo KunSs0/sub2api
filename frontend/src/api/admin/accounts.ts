@@ -1061,6 +1061,24 @@ export async function probeAccountBalance(id: number): Promise<AccountBalancePro
   return data
 }
 
+export interface BulkBalanceProbeResult {
+  account_id: number
+  snapshot?: UpstreamBalanceSnapshot
+  error?: string
+}
+
+// 一键刷新所有账号的上游余额。
+export async function probeAllAccountBalances(): Promise<BulkBalanceProbeResult[]> {
+  const { data } = await apiClient.post<{ results: BulkBalanceProbeResult[] }>('/admin/accounts/probe-all-balances')
+  return data.results
+}
+
+// 一键刷新所有账号的上游声明倍率。
+export async function probeAllUpstreamBilling(): Promise<UpstreamBillingProbeResult[]> {
+  const { data } = await apiClient.post<{ results: UpstreamBillingProbeResult[] }>('/admin/accounts/probe-all-upstream-billing')
+  return data.results
+}
+
 export type UpstreamGroupSource = { account_id: number } | {
   platform: string
   base_url: string
@@ -1219,6 +1237,8 @@ export const accountsAPI = {
   setUpstreamBillingProbeEnabled,
   probeUpstreamBilling,
   probeAccountBalance,
+  probeAllAccountBalances,
+  probeAllUpstreamBilling,
   previewUpstreamGroup,
   probeUpstreamBillingBatch,
   getOllamaCloudUsageSettings,
