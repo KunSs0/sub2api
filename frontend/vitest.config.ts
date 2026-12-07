@@ -2,6 +2,11 @@ import { defineConfig } from 'vitest/config'
 import { resolve } from 'path'
 import vue from '@vitejs/plugin-vue'
 
+// 必须在加载 vue 之前把 NODE_ENV 置为 test：否则（例如外层 shell 设了 NODE_ENV=production）
+// Vue 会加载 runtime-core.cjs.prod.js，生产版的 transformVNodeArgs 是空实现，
+// Vue Test Utils 的 global.stubs 会静默失效，表现为组件里被 stub 的插槽内容渲染不出来。
+process.env.NODE_ENV = 'test'
+
 export default defineConfig({
   plugins: [vue()],
   resolve: {

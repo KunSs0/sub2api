@@ -4,6 +4,7 @@
  */
 import { config } from '@vue/test-utils'
 import { vi } from 'vitest'
+import { createI18n } from 'vue-i18n'
 
 function createMemoryStorage(): Storage {
   const values = new Map<string, string>()
@@ -93,6 +94,19 @@ globalThis.ResizeObserver = MockResizeObserver as unknown as typeof ResizeObserv
 config.global.stubs = {
   // 可以在这里添加全局 stub
 }
+
+// 全局安装一个空的 i18n 实例：组件在 setup 里调用 useI18n()，未安装插件会直接抛错，
+// 导致组件渲染为空、选择器找不到元素。需要真实文案的用例仍可在 mount 时传自己的
+// i18n 插件，后安装的实例会覆盖这一个。
+const globalI18n = createI18n({
+  legacy: false,
+  locale: 'en',
+  fallbackLocale: 'en',
+  messages: { en: {}, zh: {} },
+  missingWarn: false,
+  fallbackWarn: false
+})
+config.global.plugins = [globalI18n]
 
 // 设置全局测试超时
 vi.setConfig({ testTimeout: 10000 })
