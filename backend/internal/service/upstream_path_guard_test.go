@@ -196,3 +196,31 @@ func newResponsesSuffixTestContext(t *testing.T, path string) *gin.Context {
 	c.Request = httptest.NewRequest(http.MethodPost, path, nil)
 	return c
 }
+
+func TestIsSafeUpstreamPathSegmentAllowsUnicodeAndBrackets(t *testing.T) {
+	allowed := []string{
+		"gemini-4-neon",
+		"gemini-4-neon[次-ais逆]",
+		"模型-中文",
+		"gemini-4-argon[次]",
+	}
+	for _, value := range allowed {
+		if !isSafeUpstreamPathSegment(value) {
+			t.Fatalf("expected %q to be allowed", value)
+		}
+	}
+	rejected := []string{
+		"a/b",
+		"a b",
+		"a?b",
+		"a#b",
+		"a%2fb",
+		"a\\b",
+		"..",
+	}
+	for _, value := range rejected {
+		if isSafeUpstreamPathSegment(value) {
+			t.Fatalf("expected %q to be rejected", value)
+		}
+	}
+}

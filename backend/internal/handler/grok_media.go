@@ -765,6 +765,7 @@ func recordGrokMediaUsage(
 	requestPayloadHash := service.HashUsageRequestPayload(payloadForHash)
 	h.submitOpenAIUsageRecordTask(c.Request.Context(), result, func(ctx context.Context) {
 		if err := h.gatewayService.RecordUsage(ctx, &service.OpenAIRecordUsageInput{
+			RequestStartedAt:   requestStartedAtFromGin(c),
 			Result:             result,
 			APIKey:             apiKey,
 			User:               apiKey.User,

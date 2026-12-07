@@ -273,9 +273,15 @@ func wrapUsageRecordTaskContext(parent context.Context, task service.UsageRecord
 		done = service.InflightReservationFromContext(parent).Acquire()
 	}
 	requestContext := usageRecordContext(parent, context.Background())
+	// 到达时间只存在于请求上下文；任务上下文是重新拼的，需要显式带过去。
+	startedAt := service.RequestStartedAtFromContext(parent)
 	return func(ctx context.Context) {
 		defer done()
-		task(usageRecordContext(requestContext, ctx))
+		taskCtx := usageRecordContext(requestContext, ctx)
+		if startedAt != nil {
+			taskCtx = service.WithRequestStartedAt(taskCtx, *startedAt)
+		}
+		task(taskCtx)
 	}, done
 }
 
@@ -861,6 +867,7 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 			channelUsageFields := clientRequestedUsageFields(c, channelMapping, reqModel, res.UpstreamModel)
 			h.submitOpenAIUsageRecordTask(c.Request.Context(), res, func(ctx context.Context) {
 				if err := h.gatewayService.RecordUsage(ctx, &service.OpenAIRecordUsageInput{
+					RequestStartedAt:   requestStartedAtFromGin(c),
 					Result:             res,
 					APIKey:             apiKey,
 					User:               apiKey.User,
@@ -1459,6 +1466,7 @@ func (h *OpenAIGatewayHandler) Messages(c *gin.Context) {
 			channelUsageFields := clientRequestedUsageFields(c, channelMappingMsg, reqModel, res.UpstreamModel)
 			h.submitOpenAIUsageRecordTask(c.Request.Context(), res, func(ctx context.Context) {
 				if err := h.gatewayService.RecordUsage(ctx, &service.OpenAIRecordUsageInput{
+					RequestStartedAt:   requestStartedAtFromGin(c),
 					Result:             res,
 					APIKey:             apiKey,
 					User:               apiKey.User,

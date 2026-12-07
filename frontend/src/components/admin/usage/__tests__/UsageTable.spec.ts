@@ -34,6 +34,7 @@ const localizedMessages: Record<'en' | 'zh', Record<string, string>> = {
 
 const messages: Record<string, string> = {
   'usage.outputTps': 'Output TPS',
+  'usage.latencyWait': 'To first',
   'admin.usage.userDeletedBadge': 'Deleted',
   'usage.costDetails': 'Cost Breakdown',
   'admin.usage.inputCost': 'Input Cost',
@@ -177,6 +178,53 @@ describe('admin UsageTable tooltip', () => {
     })
     expect(wrapper.findAll('[data-testid="output-tps"]').map(cell => cell.text())).toEqual(['50.0 tok/s', '—', '—'])
     expect(wrapper.text()).toContain('Output TPS')
+  })
+
+  it('shows arrival-to-first-token elapsed time instead of a clock time', () => {
+    const row = {
+      ...baseImageRow,
+      image_count: 0,
+      billing_mode: 'token',
+      request_started_at: '2026-03-08T00:00:00Z',
+      created_at: '2026-03-08T00:00:25Z',
+      duration_ms: 20_000,
+      first_token_ms: 10_000,
+    }
+    const wrapper = mount(UsageTable, {
+      props: {
+        data: [row, { ...row, request_id: 'no-arrival', request_started_at: null }],
+        loading: false,
+        columns: [{ key: 'latency', label: 'Latency' }],
+      },
+      global: { stubs: { DataTable: DataTableStub, EmptyState: true, Icon: true, Teleport: true } },
+    })
+    expect(wrapper.text()).toContain('To first')
+    expect(wrapper.text()).toContain('15.00s')
+    expect(wrapper.text()).not.toMatch(/\d{2}:\d{2}:\d{2}/)
+  })
+
+  it('keeps first-token and total durations for non-admin viewers', () => {
+    const row = {
+      ...baseImageRow,
+      image_count: 0,
+      billing_mode: 'token',
+      request_started_at: '2026-03-08T00:00:00Z',
+      created_at: '2026-03-08T00:00:25Z',
+      duration_ms: 20_000,
+      first_token_ms: 10_000,
+    }
+    const wrapper = mount(UsageTable, {
+      props: {
+        data: [row],
+        loading: false,
+        showArrivalWait: false,
+        columns: [{ key: 'latency', label: 'Latency' }],
+      },
+      global: { stubs: { DataTable: DataTableStub, EmptyState: true, Icon: true, Teleport: true } },
+    })
+    expect(wrapper.text()).not.toContain('To first')
+    expect(wrapper.text()).toContain('10.00s')
+    expect(wrapper.text()).toContain('20.00s')
   })
 
   beforeEach(() => {

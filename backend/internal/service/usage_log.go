@@ -117,6 +117,8 @@ type UsageLog struct {
 	// UpstreamResponseModel is the model declared by the successful upstream
 	// response before client-facing model rewrites or protocol conversion.
 	UpstreamResponseModel *string
+	// RequestStartedAt 是请求到达本系统（网关入口）的时间，用于分析首字前的等待。
+	RequestStartedAt *time.Time
 	// UpstreamModelMismatch is nil when no upstream model was observed. Otherwise
 	// it compares UpstreamResponseModel with the actual model sent upstream.
 	UpstreamModelMismatch *bool

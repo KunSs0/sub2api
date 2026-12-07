@@ -264,6 +264,7 @@ func (h *GatewayHandler) recordSystemOneUsage(c *gin.Context, apiKey *service.AP
 	channelUsageFields := clientRequestedUsageFields(c, mapping, model, result.UpstreamModel)
 	h.submitMandatoryUsageRecordTask(c.Request.Context(), func(ctx context.Context) {
 		if err := h.gatewayService.RecordUsage(ctx, &service.RecordUsageInput{
+			RequestStartedAt:   requestStartedAtFromGin(c),
 			Result:             &forwardResult,
 			APIKey:             apiKey,
 			User:               apiKey.User,

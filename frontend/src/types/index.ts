@@ -1931,6 +1931,8 @@ export interface AdminUsageLog extends UsageLog {
   model_mapping_chain?: string | null
   upstream_request_id?: string | null
 
+  // 请求到达本系统的时间（仅管理员可见）
+  request_started_at?: string | null
   // 账号计费倍率（仅管理员可见）
   account_rate_multiplier?: number | null
   // 自定义定价规则计算的账号统计费用（nil 时使用 total_cost * multiplier）

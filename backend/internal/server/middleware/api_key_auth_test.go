@@ -1509,6 +1509,47 @@ func TestAPIKeyAuthRejectsExhaustedBalance(t *testing.T) {
 	requireAPIKeyAuthError(t, w, "INSUFFICIENT_BALANCE", "Insufficient account balance")
 }
 
+type checkInAuthBalanceRepo struct {
+	service.UserRepository
+	balance float64
+	err     error
+}
+
+func (r *checkInAuthBalanceRepo) GetAPIUsageSpendableBalance(context.Context, int64) (float64, error) {
+	return r.balance, r.err
+}
+
+func TestAPIKeyAuthAllowsActivityCreditWithoutOrdinaryBalance(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	for _, tc := range []struct {
+		name    string
+		balance float64
+		err     error
+		want    int
+	}{
+		{"unexpired activity credit", 0.71, nil, http.StatusOK},
+		{"no spendable funds", 0, nil, http.StatusForbidden},
+		{"lookup failure", 0, errors.New("billing unavailable"), http.StatusServiceUnavailable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := &stubApiKeyRepo{getByKey: func(_ context.Context, key string) (*service.APIKey, error) {
+				return &service.APIKey{
+					ID: 19, UserID: 10, Key: key, Status: service.StatusActive,
+					User: &service.User{ID: 10, Role: service.RoleUser, Status: service.StatusActive},
+				}, nil
+			}}
+			cfg := &config.Config{RunMode: config.RunModeStandard}
+			users := &checkInAuthBalanceRepo{balance: tc.balance, err: tc.err}
+			router := newAuthTestRouter(service.NewAPIKeyService(repo, users, nil, nil, nil, nil, cfg), nil, cfg)
+			w := httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodGet, "/t", nil)
+			req.Header.Set("x-api-key", "check-in-balance")
+			router.ServeHTTP(w, req)
+			require.Equal(t, tc.want, w.Code, w.Body.String())
+		})
+	}
+}
+
 func TestAPIKeyAuthOpenAIQuotaErrorFormat(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 

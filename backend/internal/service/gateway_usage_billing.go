@@ -45,6 +45,7 @@ type RecordUsageInput struct {
 	Account            *Account
 	Subscription       *UserSubscription  // 可选：订阅信息
 	PricingAt          time.Time          // token 售价固定时刻；零值保持既有的记录时刻语义
+	RequestStartedAt   *time.Time         // 请求到达本系统的时间（网关入口）
 	InboundEndpoint    string             // 入站端点（客户端请求路径）
 	UpstreamEndpoint   string             // 上游端点（标准化后的上游路径）
 	UserAgent          string             // 请求的 User-Agent
@@ -675,6 +676,7 @@ func writeUsageLogBestEffort(ctx context.Context, repo UsageLogRepository, usage
 // RecordUsage 记录使用量并扣费（或更新订阅用量）
 func (s *GatewayService) RecordUsage(ctx context.Context, input *RecordUsageInput) error {
 	return s.recordUsageCore(ctx, &recordUsageCoreInput{
+		RequestStartedAt:   input.RequestStartedAt,
 		Result:             input.Result,
 		APIKey:             input.APIKey,
 		User:               input.User,
@@ -696,6 +698,7 @@ func (s *GatewayService) RecordUsage(ctx context.Context, input *RecordUsageInpu
 
 // recordUsageCoreInput 是 recordUsageCore 的公共输入字段，从两种输入结构体中提取。
 type recordUsageCoreInput struct {
+	RequestStartedAt   *time.Time
 	Result             *ForwardResult
 	APIKey             *APIKey
 	User               *User
@@ -1372,6 +1375,7 @@ func (s *GatewayService) buildRecordUsageLog(
 		APIKeyID:                 apiKey.ID,
 		AccountID:                account.ID,
 		RequestID:                requestID,
+		RequestStartedAt:         firstNonNilTime(input.RequestStartedAt, RequestStartedAtFromContext(ctx)),
 		UpstreamRequestID:        usageUpstreamRequestIDPtr(account, result.UpstreamHeaders, false),
 		Model:                    result.Model,
 		RequestedModel:           requestedModel,

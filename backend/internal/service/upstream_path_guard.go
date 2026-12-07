@@ -3,6 +3,8 @@ package service
 import (
 	"fmt"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 // 上游 URL 路径片段护栏。
@@ -28,13 +30,15 @@ const (
 	maxUpstreamPathSegments = 8
 )
 
-// isSafeUpstreamPathSegmentByte 是闭集允许清单：只放行 `\w`（即 [A-Za-z0-9_]）
-// 以及真实取值必需的 `-` 与 `.`。其余字符（含控制字符与非 ASCII）一律拒绝。
+// isSafeUpstreamPathSegmentByte 是 ASCII 部分的允许清单：放行 `\w`（即
+// [A-Za-z0-9_]）、`-`、`.`，以及路径语义惰性的 `[ ] ( ) ,`（上游模型别名常用）。
+// 其余 ASCII 字符（`/ \ ? # % & = : @` 与控制字符等）一律拒绝。
+// 非 ASCII（中文等 UTF-8 多字节字符）由 isSafeUpstreamPathSegment 单独按 rune 放行。
 func isSafeUpstreamPathSegmentByte(b byte) bool {
 	switch {
 	case b >= 'a' && b <= 'z', b >= 'A' && b <= 'Z', b >= '0' && b <= '9':
 		return true
-	case b == '_', b == '-', b == '.':
+	case b == '_', b == '-', b == '.', b == '[', b == ']', b == '(', b == ')', b == ',':
 		return true
 	default:
 		return false
@@ -50,13 +54,29 @@ func isSafeUpstreamPathSegment(segment string) bool {
 		return false
 	}
 	dotsOnly := true
-	for i := 0; i < len(segment); i++ {
-		if !isSafeUpstreamPathSegmentByte(segment[i]) {
+	for i := 0; i < len(segment); {
+		b := segment[i]
+		if b < utf8.RuneSelf {
+			if !isSafeUpstreamPathSegmentByte(b) {
+				return false
+			}
+			if b != '.' {
+				dotsOnly = false
+			}
+			i++
+			continue
+		}
+		// 非 ASCII：必须是合法 UTF-8 且是可打印字符（中文、日文、emoji 等）。
+		// 这些字符在 URL path 里没有结构含义，拼进去不会改变请求路径。
+		r, size := utf8.DecodeRuneInString(segment[i:])
+		if r == utf8.RuneError && size <= 1 {
 			return false
 		}
-		if segment[i] != '.' {
-			dotsOnly = false
+		if !unicode.IsPrint(r) {
+			return false
 		}
+		dotsOnly = false
+		i += size
 	}
 	return !dotsOnly
 }

@@ -206,7 +206,12 @@ func APIKeyAuthWithSubscriptionGoogle(apiKeyService *service.APIKeyService, subs
 
 			c.Set(string(ContextKeySubscription), subscription)
 		} else {
-			if apiKeyBalanceBelowAuthThreshold(apiKey.User.Balance, cfg) {
+			funded, err := apiKeyAuthHasSpendableBalance(c.Request.Context(), apiKeyService, apiKey.User)
+			if err != nil {
+				abortWithGoogleError(c, 503, "Billing service unavailable")
+				return
+			}
+			if !funded {
 				abortWithGoogleError(c, 403, "Insufficient account balance")
 				return
 			}

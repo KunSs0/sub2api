@@ -3,6 +3,7 @@ package dto
 import (
 	"encoding/json"
 	"testing"
+	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/service"
 	"github.com/stretchr/testify/require"
@@ -26,6 +27,32 @@ func TestUsageLogFromService_IncludesOpenAIWSMode(t *testing.T) {
 	require.False(t, UsageLogFromService(httpLog).OpenAIWSMode)
 	require.True(t, UsageLogFromServiceAdmin(wsLog).OpenAIWSMode)
 	require.False(t, UsageLogFromServiceAdmin(httpLog).OpenAIWSMode)
+}
+
+func TestUsageLogFromService_KeepsArrivalAdminOnly(t *testing.T) {
+	t.Parallel()
+
+	durationMs, firstTokenMs := 15000, 12000
+	arrivedAt := time.Date(2026, 3, 8, 0, 0, 0, 0, time.UTC)
+	log := &service.UsageLog{
+		RequestID:        "req_latency",
+		Model:            "gpt-5.3-codex",
+		DurationMs:       &durationMs,
+		FirstTokenMs:     &firstTokenMs,
+		RequestStartedAt: &arrivedAt,
+	}
+
+	userJSON, err := json.Marshal(UsageLogFromService(log))
+	require.NoError(t, err)
+	require.Contains(t, string(userJSON), `"duration_ms":15000`)
+	require.Contains(t, string(userJSON), `"first_token_ms":12000`)
+	require.NotContains(t, string(userJSON), "request_started_at")
+
+	adminJSON, err := json.Marshal(UsageLogFromServiceAdmin(log))
+	require.NoError(t, err)
+	require.Contains(t, string(adminJSON), `"duration_ms":15000`)
+	require.Contains(t, string(adminJSON), `"first_token_ms":12000`)
+	require.Contains(t, string(adminJSON), `"request_started_at":"2026-03-08T00:00:00Z"`)
 }
 
 func TestUsageLogFromService_PreservesNativeCompactionAndStream(t *testing.T) {

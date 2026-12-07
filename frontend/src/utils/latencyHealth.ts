@@ -1,4 +1,4 @@
-import type { UsageLog } from '@/types'
+import type { AdminUsageLog } from '@/types'
 
 /**
  * 请求延迟健康度分档（用于用量明细"延迟"列的纵向健康扫视）。
@@ -71,7 +71,7 @@ export const LATENCY_BAR_TO_CLASSES: Record<LatencySeverity, string> = {
 }
 
 // 与运维 Token 请求统计一致：使用完整耗时，输出可能包含推理 Token。
-export const formatUsageOutputRate = (row: Pick<UsageLog,
+export const formatUsageOutputRate = (row: Pick<AdminUsageLog,
   'output_tokens' | 'duration_ms' | 'image_count' | 'image_output_tokens' | 'billing_mode' | 'request_type'
 >): string => {
   const { output_tokens: outputTokens, duration_ms: durationMs } = row

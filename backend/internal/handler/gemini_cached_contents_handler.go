@@ -695,6 +695,7 @@ func (h *GatewayHandler) submitGeminiCachedContentUsage(
 	quotaPlatform := service.QuotaPlatform(c.Request.Context(), apiKey)
 	h.submitMandatoryUsageRecordTask(c.Request.Context(), func(ctx context.Context) {
 		if err := h.gatewayService.RecordUsage(ctx, &service.RecordUsageInput{
+			RequestStartedAt:   requestStartedAtFromGin(c),
 			Result:             result,
 			APIKey:             apiKey,
 			User:               apiKey.User,

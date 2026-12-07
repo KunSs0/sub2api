@@ -260,10 +260,15 @@
               aria-hidden="true"
             ></span>
             <div class="grid grid-cols-[max-content_max-content] items-baseline gap-x-2 gap-y-0.5 text-xs">
+              <template v-if="showArrivalWait">
+                <span class="text-gray-400 dark:text-gray-500" :title="t('usage.latencyWaitHint')">{{ t('usage.latencyWait') }}</span>
+                <span v-if="arrivalToFirstTokenMs(row) != null" class="font-medium tabular-nums" :class="LATENCY_TEXT_CLASSES[firstTokenSeverity(arrivalToFirstTokenMs(row) ?? 0)]">{{ formatDuration(arrivalToFirstTokenMs(row)) }}</span>
+                <span v-else class="text-gray-400 dark:text-gray-500">-</span>
+              </template>
               <span class="text-gray-400 dark:text-gray-500">{{ t('usage.latencyFirstToken') }}</span>
               <span v-if="row.first_token_ms != null" class="font-medium tabular-nums" :class="LATENCY_TEXT_CLASSES[firstTokenSeverity(row.first_token_ms)]">{{ formatDuration(row.first_token_ms) }}</span>
               <span v-else class="text-gray-400 dark:text-gray-500">-</span>
-              <span class="text-gray-400 dark:text-gray-500">{{ t('usage.latencyDuration') }}</span>
+              <span class="text-gray-400 dark:text-gray-500" :title="t('usage.latencyDurationHint')">{{ t('usage.latencyDuration') }}</span>
               <span class="font-medium tabular-nums" :class="LATENCY_TEXT_CLASSES[durationSeverity(row.duration_ms ?? 0)]">{{ formatDuration(row.duration_ms) }}</span>
               <span class="text-gray-400 dark:text-gray-500" :title="t('usage.outputTpsHint')">{{ t('usage.outputTps') }}</span>
               <span data-testid="output-tps" class="font-medium tabular-nums text-gray-700 dark:text-gray-300">{{ formatUsageOutputRate(row) }}</span>
@@ -603,6 +608,18 @@ import {
   hasImageInputCost,
 } from '@/utils/imageUsage'
 
+// 到达→首字：first_token_ms 以开始转发为起点，duration_ms 为转发总时长，
+// 所以 (created_at - request_started_at) - duration_ms 是到达→开始转发（上传+排队），
+// 再加 first_token_ms 即从网关收到请求到首个语义事件的耗时。
+function arrivalToFirstTokenMs(row: AdminUsageLog): number | null {
+  if (!row.request_started_at || row.duration_ms == null || row.first_token_ms == null) return null
+  const arrived = Date.parse(row.request_started_at)
+  const recorded = Date.parse(row.created_at)
+  if (!Number.isFinite(arrived) || !Number.isFinite(recorded)) return null
+  const elapsed = recorded - arrived - row.duration_ms + row.first_token_ms
+  return elapsed >= 0 ? elapsed : null
+}
+
 /** Compute the account-billed cost for display: (account_stats_cost ?? total_cost) * rate_multiplier */
 function accountBilled(row: { total_cost?: number | null; account_stats_cost?: number | null; account_rate_multiplier?: number | null }): number {
   const base = row.account_stats_cost != null ? row.account_stats_cost : (row.total_cost ?? 0)
@@ -643,6 +660,8 @@ interface Props {
   defaultSortOrder?: 'asc' | 'desc'
   showAccountBilling?: boolean
   showUpstreamEndpoint?: boolean
+  /** 是否显示“到达→首字”等待耗时（到达时间仅管理端下发） */
+  showArrivalWait?: boolean
   /** 账号 ID → 上游声明倍率，用于在费用下方显示上游换算价 */
   upstreamRates?: Record<number, number>
   /** 嵌入统一卡片内使用：去掉自身卡片外观 */
@@ -656,6 +675,7 @@ const props = withDefaults(defineProps<Props>(), {
   defaultSortOrder: 'asc',
   showAccountBilling: true,
   showUpstreamEndpoint: true,
+  showArrivalWait: true,
   flat: false
 })
 const emit = defineEmits<{
@@ -668,6 +688,7 @@ const appStore = useAppStore()
 const copiedRequestId = ref<string | null>(null)
 const showAccountBilling = props.showAccountBilling
 const showUpstreamEndpoint = props.showUpstreamEndpoint
+const showArrivalWait = props.showArrivalWait
 const ipGeoBatchLoading = ref(false)
 
 const showIpGeoToolbar = computed(() => props.columns.some((col) => col.key === 'ip_address'))

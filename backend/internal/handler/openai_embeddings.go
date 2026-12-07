@@ -274,6 +274,7 @@ func (h *OpenAIGatewayHandler) Embeddings(c *gin.Context) {
 		channelUsageFields := clientRequestedUsageFields(c, channelMapping, reqModel, result.UpstreamModel)
 		h.submitOpenAIUsageRecordTask(c.Request.Context(), result, func(ctx context.Context) {
 			if err := h.gatewayService.RecordUsage(ctx, &service.OpenAIRecordUsageInput{
+				RequestStartedAt:   requestStartedAtFromGin(c),
 				Result:             result,
 				APIKey:             apiKey,
 				User:               apiKey.User,

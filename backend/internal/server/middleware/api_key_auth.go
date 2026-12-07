@@ -270,7 +270,12 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 				}
 			} else {
 				// 非订阅模式 或 订阅模式但 subscriptionService 未注入：回退到余额检查
-				if apiKeyBalanceBelowAuthThreshold(apiKey.User.Balance, cfg) {
+				funded, err := apiKeyAuthHasSpendableBalance(c.Request.Context(), apiKeyService, apiKey.User)
+				if err != nil {
+					AbortWithError(c, http.StatusServiceUnavailable, "BILLING_SERVICE_UNAVAILABLE", "Billing service unavailable")
+					return
+				}
+				if !funded {
 					AbortWithError(c, 403, "INSUFFICIENT_BALANCE", "Insufficient account balance")
 					return
 				}
@@ -401,11 +406,14 @@ func setGroupContext(c *gin.Context, group *service.Group) {
 	c.Request = c.Request.WithContext(ctx)
 }
 
-// apiKeyBalanceBelowAuthThreshold 保持鉴权层的历史语义：仅在余额耗尽（<=0）时拒绝。
-// MinimumBalanceReserve 只作为 billing-cache 预检的保守下限，不得复用为鉴权硬门槛，
-// 否则已配置该值的存量部署升级后，0 < balance < reserve 的用户会在所有端点被静默 403。
-func apiKeyBalanceBelowAuthThreshold(balance float64, _ *config.Config) bool {
-	return balance <= 0
+// Keep the auth-layer threshold at zero; the configurable reserve belongs to
+// billing preflight. The auth snapshot contains only ordinary balance.
+func apiKeyAuthHasSpendableBalance(ctx context.Context, apiKeyService *service.APIKeyService, user *service.User) (bool, error) {
+	if user.Balance > 0 {
+		return true, nil
+	}
+	balance, err := apiKeyService.GetAPIKeySpendableBalance(ctx, user)
+	return balance > 0, err
 }
 
 func abortIfAPIKeyGroupUnavailable(c *gin.Context, apiKey *service.APIKey) bool {
