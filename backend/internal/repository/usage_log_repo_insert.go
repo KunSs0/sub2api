@@ -88,6 +88,7 @@ var usageLogInsertArgTypes = [...]string{
 	"integer",     // cache_creation_30m_tokens
 	"integer",     // cache_creation_12h_tokens
 	"timestamptz", // created_at
+	"timestamptz", // request_started_at（到达本系统时间）
 }
 
 const (
