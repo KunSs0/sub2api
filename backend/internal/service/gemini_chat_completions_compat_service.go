@@ -106,6 +106,8 @@ func (s *GeminiMessagesCompatService) forwardClaudeBodyAsOpenAI(
 	mappedModel := req.Model
 	if account.Type == AccountTypeAPIKey || account.Type == AccountTypeServiceAccount {
 		mappedModel = account.GetMappedModel(req.Model)
+		// 裸 Gemini 模型名 + 思考档位 → 账号映射表里对应的 -low/-medium/-high 变体。
+		mappedModel = resolveGeminiThinkingVariantModel(account, req.Model, mappedModel, geminiThinkingVariantLevelFromClaudeBody(claudeBody))
 	}
 
 	geminiReq, err := convertClaudeMessagesToGeminiGenerateContent(claudeBody, mappedModel)

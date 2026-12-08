@@ -551,6 +551,8 @@ func (s *GeminiMessagesCompatService) Forward(ctx context.Context, c *gin.Contex
 	mappedModel := req.Model
 	if account.Type == AccountTypeAPIKey || account.Type == AccountTypeServiceAccount {
 		mappedModel = account.GetMappedModel(req.Model)
+		// 裸 Gemini 模型名 + 思考档位 → 账号映射表里对应的 -low/-medium/-high 变体。
+		mappedModel = resolveGeminiThinkingVariantModel(account, req.Model, mappedModel, geminiThinkingVariantLevelFromClaudeBody(body))
 	}
 
 	// Vertex 账号的响应由 antigravity 处理器渲染：思考内容、thoughtSignature 与缓存用量都会回传给客户端，
@@ -1136,6 +1138,8 @@ func (s *GeminiMessagesCompatService) ForwardNative(ctx context.Context, c *gin.
 	mappedModel := originalModel
 	if account.Type == AccountTypeAPIKey || account.Type == AccountTypeServiceAccount {
 		mappedModel = account.GetMappedModel(originalModel)
+		// 原生 Gemini 请求按 generationConfig.thinkingConfig 选档位变体。
+		mappedModel = resolveGeminiThinkingVariantModel(account, originalModel, mappedModel, geminiThinkingVariantLevelFromBody(body))
 	}
 	if action != "countTokens" && geminiImageGenerationDenied(c, body, originalModel, mappedModel) {
 		return nil, s.writeGoogleError(c, http.StatusBadRequest, ImageGenerationPermissionMessage())

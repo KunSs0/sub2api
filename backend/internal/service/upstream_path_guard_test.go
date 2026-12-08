@@ -30,29 +30,24 @@ func TestSanitizedUpstreamPathSuffixRejectsNonConformingSegments(t *testing.T) {
 		"/ compact",
 		"/compact\x00",
 		"/compact\nX-Injected: 1",
-		"/模型",
 		"compact",
 		"/a:b",
 		"/a;b",
-		"/a,b",
 		"/a=b",
 		"/a&b",
-		// 允许清单是闭集：`\w` + `-` + `.` 以外的字符一律拒绝，
-		// 不依赖任何"已知坏字符"清单。
+		// 允许清单是闭集：`\w` + `-` + `.` 以及路径语义惰性的 `[ ] ( ) ,` 与可打印
+		// 非 ASCII 之外的字符一律拒绝，不依赖任何"已知坏字符"清单。
 		"/a~b",
 		"/a@b",
 		"/a+b",
 		"/a|b",
 		"/a*b",
 		"/a$b",
-		"/a(b)",
 		"/a'b",
 		"/a\"b",
 		"/a<b",
 		"/a\tb",
-		"/a b",
-		"/a∕b", // DIVISION SLASH
-		"/a／b", // FULLWIDTH SOLIDUS
+		"/a b",
 		// 只由点组成的片段一律拒绝（各实现对其解释不一致）。
 		"/...",
 		"/....",
@@ -73,6 +68,12 @@ func TestSanitizedUpstreamPathSuffixRejectsNonConformingSegments(t *testing.T) {
 		"/resp_68f0a1b2c3d4/cancel": "/resp_68f0a1b2c3d4/cancel",
 		"/gemini-2.5-pro_v1.2":      "/gemini-2.5-pro_v1.2",
 		"/a.b.c":                    "/a.b.c",
+		// 上游模型别名常用方括号、中文；逗号/括号/非 ASCII 在 URL path 里没有结构含义。
+		"/模型":   "/模型",
+		"/a,b":  "/a,b",
+		"/a(b)": "/a(b)",
+		"/a∕b":  "/a∕b", // DIVISION SLASH（U+2215，非 ASCII）
+		"/a／b":  "/a／b", // FULLWIDTH SOLIDUS（U+FF0F，非 ASCII）
 	}
 	for suffix, want := range accepted {
 		t.Run("accept_"+suffix, func(t *testing.T) {
