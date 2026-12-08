@@ -79,6 +79,8 @@ func (s *GatewayService) ForwardAsResponses(
 			mappedModel = normalized
 		}
 	}
+	// 思考强度后缀拼接：仅对账号开启了 thinking_suffix 的模型生效。
+	mappedModel = applyThinkingSuffixToModel(account, originalModel, mappedModel, thinkingLevelFromOpenAIBody(adaptedBody))
 	if err := validateClaude55Request(body, mappedModel); err != nil {
 		writeResponsesError(c, http.StatusBadRequest, "invalid_request_error", err.Error())
 		return nil, err

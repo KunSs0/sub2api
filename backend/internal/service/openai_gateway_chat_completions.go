@@ -203,6 +203,8 @@ func (s *OpenAIGatewayService) forwardAsChatCompletions(
 	// derive a stable seed from the final upstream model family.
 	billingModel := resolveOpenAIForwardModel(account, originalModel, defaultMappedModel)
 	upstreamModel := normalizeOpenAIModelForUpstream(account, billingModel)
+	// 思考强度后缀拼接：仅对账号开启了 thinking_suffix 的模型生效。
+	upstreamModel = applyThinkingSuffixToModel(account, originalModel, upstreamModel, thinkingLevelFromOpenAIBody(body))
 	if err := validateGPT61CompatRequest(body, upstreamModel); err != nil {
 		writeChatCompletionsError(c, http.StatusBadRequest, "invalid_request_error", err.Error())
 		return nil, err

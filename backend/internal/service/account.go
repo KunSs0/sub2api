@@ -1023,21 +1023,6 @@ func mappingSupportsRequestedModel(mapping map[string]string, requestedModel str
 	return false
 }
 
-// geminiMappingHasThinkingVariant 判断映射表是否配置了 requestedModel 的档位变体
-// （如 gemini-4-argon-high）。裸名参与调度时用它放行，转发阶段按思考档位选具体变体。
-func geminiMappingHasThinkingVariant(mapping map[string]string, requestedModel string) bool {
-	model := strings.TrimPrefix(strings.TrimSpace(requestedModel), "models/")
-	if !strings.HasPrefix(model, "gemini-") || hasGeminiThinkingVariantSuffix(model) {
-		return false
-	}
-	for _, suffix := range geminiThinkingVariantSuffixes {
-		if _, exists := mapping[model+suffix]; exists {
-			return true
-		}
-	}
-	return false
-}
-
 func resolveRequestedModelInMapping(mapping map[string]string, requestedModel string) (mappedModel string, matched bool) {
 	if requestedModel == "" {
 		return "", false
@@ -1123,11 +1108,6 @@ func (a *Account) isModelMappingSupported(requestedModel string) bool {
 	}
 	normalized := normalizeRequestedModelForLookup(a.Platform, requestedModel)
 	if normalized != requestedModel && mappingSupportsRequestedModel(mapping, normalized) {
-		return true
-	}
-	// 裸 Gemini 模型名：账号只配置了 -low/-medium/-high 档位变体时，裸名本身同样参与
-	// 调度，转发阶段再按请求的思考档位选变体（见 resolveGeminiThinkingVariantModel）。
-	if a.Platform == PlatformGemini && geminiMappingHasThinkingVariant(mapping, requestedModel) {
 		return true
 	}
 	return false

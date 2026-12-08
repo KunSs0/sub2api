@@ -431,6 +431,8 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 			upstreamModel = compactModel
 		}
 	}
+	// 思考强度后缀拼接：仅对账号开启了 thinking_suffix 的模型生效。
+	upstreamModel = applyThinkingSuffixToModel(account, requestedModel, upstreamModel, normalizeThinkingLevel(requestView.ReasoningEffort))
 	instructionsEmpty := requestView.InstructionsEmpty
 	if instructionsEmpty && account.UsesOpenAICodexProtocol() && !compatMessagesBridge && !nativeCNResponses {
 		markPatchSet("instructions", defaultCodexSynthInstructions(upstreamModel))

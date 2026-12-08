@@ -999,6 +999,15 @@ export default {
       modelRestriction: '模型限制（可选）',
       modelWhitelist: '模型白名单',
       modelMapping: '模型映射',
+      thinkingSuffix: {
+        title: '思考强度后缀',
+        hint: '打开后，按请求的思考强度在上游模型名末尾拼接 -low/-medium/-high；请求未指定强度时用默认档位。只对勾选的模型生效。',
+        enable: '拼接',
+        defaultLevel: '默认档位',
+        levelLow: 'low',
+        levelMedium: 'medium',
+        levelHigh: 'high'
+      },
       fromModel: '请求模型',
       toModel: '目标模型',
       selectAllowedModels: '选择允许的模型。留空则支持所有模型。',

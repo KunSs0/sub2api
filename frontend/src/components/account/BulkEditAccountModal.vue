@@ -1733,6 +1733,8 @@ const filteredPresets = computed(() => {
 interface ModelMapping {
   from: string
   to: string
+  thinkingSuffix?: boolean
+  thinkingLevel?: 'low' | 'medium' | 'high'
 }
 
 // State - field enable flags

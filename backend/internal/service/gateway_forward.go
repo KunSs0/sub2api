@@ -176,7 +176,9 @@ func (s *GatewayService) Forward(ctx context.Context, c *gin.Context, account *A
 		passthroughBody := parsed.Body.Bytes()
 		passthroughModel := parsed.Model
 		if passthroughModel != "" {
-			if mappedModel := account.GetMappedModel(passthroughModel); mappedModel != passthroughModel {
+			mappedModel := account.GetMappedModel(passthroughModel)
+			mappedModel = applyThinkingSuffixToModel(account, passthroughModel, mappedModel, thinkingLevelFromClaudeBody(passthroughBody))
+			if mappedModel != passthroughModel {
 				passthroughBody = s.replaceModelInBody(passthroughBody, mappedModel)
 				logger.LegacyPrintf("service.gateway", "Passthrough model mapping: %s -> %s (account: %s)", parsed.Model, mappedModel, account.Name)
 				passthroughModel = mappedModel
@@ -356,6 +358,12 @@ func (s *GatewayService) Forward(ctx context.Context, c *gin.Context, account *A
 			mappedModel = normalized
 			mappingSource = "prefix"
 		}
+	}
+	// 思考强度后缀拼接：账号为公开模型打开了 thinking_suffix 开关时，
+	// 按请求强度把 -low/-medium/-high 拼到上游模型名末尾（未开启的模型不受影响）。
+	if thinkingModel := applyThinkingSuffixToModel(account, reqModel, mappedModel, thinkingLevelFromClaudeBody(body)); thinkingModel != mappedModel {
+		mappedModel = thinkingModel
+		mappingSource = "thinking_suffix"
 	}
 	if mappedModel != reqModel {
 		// 替换请求体中的模型名

@@ -587,6 +587,7 @@
               </div>
             </div>
           </template>
+          <ThinkingSuffixPanel :mappings="modelMappings" />
         </div>
 
         <!-- Pool Mode Section -->
@@ -1156,6 +1157,7 @@
             </div>
           </div>
         </template>
+        <ThinkingSuffixPanel :mappings="modelMappings" />
       </div>
 
       <!-- Upstream fields (only for upstream type) -->
@@ -3617,8 +3619,11 @@ import {
   commonErrorCodes,
   buildModelMappingObject,
   splitModelMappingObject,
-  isValidWildcardPattern
+  isValidWildcardPattern,
+  applyThinkingSuffixRules,
+  buildThinkingSuffixObject
 } from '@/composables/useModelWhitelist'
+import ThinkingSuffixPanel from '@/components/account/ThinkingSuffixPanel.vue'
 
 interface Props {
   show: boolean
@@ -3758,6 +3763,8 @@ const bedrockPresets = computed(() => getPresetMappingsByPlatform('bedrock'))
 interface ModelMapping {
   from: string
   to: string
+  thinkingSuffix?: boolean
+  thinkingLevel?: 'low' | 'medium' | 'high'
 }
 
 interface TempUnschedRuleForm {
@@ -4725,10 +4732,11 @@ const normalizePoolModeRetryCount = (value: number) => {
   return normalized
 }
 
-const loadModelRestrictionFromMapping = (rawMapping?: Record<string, unknown>) => {
+const loadModelRestrictionFromMapping = (rawMapping?: Record<string, unknown>, rawThinkingSuffix?: unknown) => {
   const parsed = splitModelMappingObject(rawMapping)
   allowedModels.value = parsed.allowedModels
   modelMappings.value = parsed.modelMappings
+  applyThinkingSuffixRules(modelMappings.value, rawThinkingSuffix)
   modelRestrictionMode.value =
     parsed.modelMappings.length > 0 && parsed.allowedModels.length === 0
       ? 'mapping'
@@ -4737,6 +4745,16 @@ const loadModelRestrictionFromMapping = (rawMapping?: Record<string, unknown>) =
 
 const buildModelRestrictionMapping = () =>
   buildModelMappingObject('combined', allowedModels.value, modelMappings.value)
+
+// 把「思考强度后缀」开关写入 credentials.thinking_suffix；没有开启的模型则删除该键。
+const applyThinkingSuffixCredentials = (credentials: Record<string, unknown>) => {
+  const rules = buildThinkingSuffixObject(modelMappings.value)
+  if (rules) {
+    credentials.thinking_suffix = rules
+  } else {
+    delete credentials.thinking_suffix
+  }
+}
 
 const applyOpenAIModelMappingCredentials = (credentials: Record<string, unknown>) => {
   const shouldApplyModelMapping = !isOpenAIModelRestrictionDisabled.value
@@ -4748,6 +4766,7 @@ const applyOpenAIModelMappingCredentials = (credentials: Record<string, unknown>
     } else {
       delete credentials.model_mapping
     }
+    applyThinkingSuffixCredentials(credentials)
   } else if (!credentials.model_mapping) {
     delete credentials.model_mapping
   }
@@ -5120,7 +5139,7 @@ const syncFormFromAccount = (newAccount: Account | null) => {
       : (credentials.base_url as string) || platformDefaultUrl
 
     // Load model mappings and detect mode
-    loadModelRestrictionFromMapping(credentials.model_mapping as Record<string, unknown> | undefined)
+    loadModelRestrictionFromMapping(credentials.model_mapping as Record<string, unknown> | undefined, credentials.thinking_suffix)
     if (
       newAccount.platform === 'ollama_cloud' &&
       allowedModels.value.length === 0 &&
@@ -5185,7 +5204,7 @@ const syncFormFromAccount = (newAccount: Account | null) => {
     loadQuotaNotifyFromExtra(bedrockExtra)
 
     // Load model mappings for bedrock
-    loadModelRestrictionFromMapping(bedrockCreds.model_mapping as Record<string, unknown> | undefined)
+    loadModelRestrictionFromMapping(bedrockCreds.model_mapping as Record<string, unknown> | undefined, bedrockCreds.thinking_suffix)
   } else if (newAccount.type === 'upstream' && newAccount.credentials) {
     const credentials = newAccount.credentials as Record<string, unknown>
     editBaseUrl.value = (credentials.base_url as string) || ''
@@ -5197,7 +5216,7 @@ const syncFormFromAccount = (newAccount: Account | null) => {
     editVertexApiKey.value = ''
 
     // Load model mappings for service_account
-    loadModelRestrictionFromMapping(credentials.model_mapping as Record<string, unknown> | undefined)
+    loadModelRestrictionFromMapping(credentials.model_mapping as Record<string, unknown> | undefined, credentials.thinking_suffix)
   } else {
     const platformDefaultUrl =
       newAccount.platform === 'openai'
@@ -5212,7 +5231,7 @@ const syncFormFromAccount = (newAccount: Account | null) => {
     // Load model mappings for OpenAI/Grok OAuth accounts
     if ((newAccount.platform === 'openai' || newAccount.platform === 'grok') && newAccount.credentials) {
       const oauthCredentials = newAccount.credentials as Record<string, unknown>
-      loadModelRestrictionFromMapping(oauthCredentials.model_mapping as Record<string, unknown> | undefined)
+      loadModelRestrictionFromMapping(oauthCredentials.model_mapping as Record<string, unknown> | undefined, oauthCredentials.thinking_suffix)
     } else {
       modelRestrictionMode.value = 'whitelist'
       modelMappings.value = []
@@ -5982,8 +6001,10 @@ const handleSubmit = async () => {
         } else {
           delete newCredentials.model_mapping
         }
+        applyThinkingSuffixCredentials(newCredentials)
       } else if (currentCredentials.model_mapping) {
         newCredentials.model_mapping = currentCredentials.model_mapping
+        applyThinkingSuffixCredentials(newCredentials)
       }
       if (props.account.platform === 'openai') {
         applyOpenAIEndpointCapabilities(newCredentials)
@@ -6134,6 +6155,7 @@ const handleSubmit = async () => {
       } else {
         delete newCredentials.model_mapping
       }
+      applyThinkingSuffixCredentials(newCredentials)
 
       applyInterceptWarmup(newCredentials, interceptWarmupRequests.value, 'edit')
       applyAccountSchedulingThresholdOverridePatch(newCredentials, currentCredentials)
@@ -6192,6 +6214,7 @@ const handleSubmit = async () => {
       } else {
         delete newCredentials.model_mapping
       }
+      applyThinkingSuffixCredentials(newCredentials)
 
       applyInterceptWarmup(newCredentials, interceptWarmupRequests.value, 'edit')
       applyAccountSchedulingThresholdOverridePatch(newCredentials, currentCredentials)
@@ -6246,6 +6269,7 @@ const handleSubmit = async () => {
         } else {
           delete newCredentials.model_mapping
         }
+        applyThinkingSuffixCredentials(newCredentials)
       }
 
       updatePayload.credentials = newCredentials

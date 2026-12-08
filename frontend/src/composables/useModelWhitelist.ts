@@ -613,9 +613,97 @@ export function isValidWildcardPattern(pattern: string): boolean {
 
 export type ModelRestrictionMode = 'whitelist' | 'mapping' | 'combined'
 
+export type ThinkingSuffixLevel = 'low' | 'medium' | 'high'
+
 export interface ModelMappingEntry {
   from: string
   to: string
+  /** 打开后按请求的思考强度给上游模型名追加 -low/-medium/-high 后缀 */
+  thinkingSuffix?: boolean
+  /** 请求没写思考强度时的兜底档位；空值按 high 处理 */
+  thinkingLevel?: ThinkingSuffixLevel
+}
+
+/** 后端 credentials.thinking_suffix 的条目形态 */
+export interface ThinkingSuffixRule {
+  enabled: boolean
+  default_level: ThinkingSuffixLevel
+}
+
+// parseThinkingSuffixRules 解析 credentials.thinking_suffix：
+// 值可以是 bool、档位字符串，或 { enabled, default_level }。
+export function parseThinkingSuffixRules(raw: unknown): Record<string, ThinkingSuffixRule> {
+  const rules: Record<string, ThinkingSuffixRule> = {}
+  if (!raw || typeof raw !== 'object') return rules
+  for (const [rawModel, value] of Object.entries(raw as Record<string, unknown>)) {
+    const model = rawModel.trim()
+    if (!model) continue
+    if (typeof value === 'boolean') {
+      if (value) rules[model] = { enabled: true, default_level: 'high' }
+      continue
+    }
+    if (typeof value === 'string') {
+      const level = normalizeThinkingLevel(value)
+      if (level) rules[model] = { enabled: true, default_level: level }
+      continue
+    }
+    if (value && typeof value === 'object') {
+      const entry = value as Record<string, unknown>
+      if (entry.enabled !== true) continue
+      rules[model] = {
+        enabled: true,
+        default_level: normalizeThinkingLevel(entry.default_level) ?? 'high'
+      }
+    }
+  }
+  return rules
+}
+
+export function normalizeThinkingLevel(value: unknown): ThinkingSuffixLevel | null {
+  if (typeof value !== 'string') return null
+  switch (value.trim().toLowerCase()) {
+    case 'none':
+    case 'minimal':
+    case 'low':
+      return 'low'
+    case 'medium':
+      return 'medium'
+    case 'high':
+    case 'xhigh':
+    case 'max':
+      return 'high'
+    default:
+      return null
+  }
+}
+
+// applyThinkingSuffixRules 把解析出的规则写回映射行，供编辑表单展示。
+export function applyThinkingSuffixRules(
+  modelMappings: ModelMappingEntry[],
+  raw: unknown
+): void {
+  const rules = parseThinkingSuffixRules(raw)
+  for (const mapping of modelMappings) {
+    const rule = rules[mapping.from.trim()]
+    if (rule) {
+      mapping.thinkingSuffix = true
+      mapping.thinkingLevel = rule.default_level
+    }
+  }
+}
+
+// buildThinkingSuffixObject 把映射行上的开关序列化成 credentials.thinking_suffix。
+export function buildThinkingSuffixObject(
+  modelMappings: ModelMappingEntry[]
+): Record<string, ThinkingSuffixRule> | null {
+  const rules: Record<string, ThinkingSuffixRule> = {}
+  for (const mapping of modelMappings) {
+    if (!mapping.thinkingSuffix) continue
+    const from = mapping.from.trim()
+    if (!from) continue
+    rules[from] = { enabled: true, default_level: mapping.thinkingLevel ?? 'high' }
+  }
+  return Object.keys(rules).length > 0 ? rules : null
 }
 
 export function splitModelMappingObject(

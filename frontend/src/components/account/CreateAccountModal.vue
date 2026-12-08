@@ -1928,6 +1928,7 @@
               </div>
             </div>
           </template>
+          <ThinkingSuffixPanel :mappings="modelMappings" />
         </div>
 
         <!-- Pool Mode Section -->
@@ -4314,9 +4315,11 @@ import {
   getModelsByPlatform,
   commonErrorCodes,
   buildModelMappingObject,
+  buildThinkingSuffixObject,
   fetchAntigravityDefaultMappings,
   isValidWildcardPattern
 } from '@/composables/useModelWhitelist'
+import ThinkingSuffixPanel from '@/components/account/ThinkingSuffixPanel.vue'
 import { adminAPI } from '@/api/admin'
 import { SCHEDULING_THRESHOLD_PLATFORMS } from '@/api/admin/settings'
 import { useQuotaNotifyState } from '@/composables/useQuotaNotifyState'
@@ -4578,6 +4581,8 @@ const oauthFlowRef = ref<OAuthFlowExposed | null>(null)
 interface ModelMapping {
   from: string
   to: string
+  thinkingSuffix?: boolean
+  thinkingLevel?: 'low' | 'medium' | 'high'
 }
 
 interface TempUnschedRuleForm {
@@ -4898,6 +4903,17 @@ const editWeeklyResetDay = ref<number | null>(null)
 const editWeeklyResetHour = ref<number | null>(null)
 const editResetTimezone = ref<string | null>(null)
 const modelMappings = ref<ModelMapping[]>([])
+
+// 把「思考强度后缀」开关写入 credentials.thinking_suffix；没有开启的模型则删除该键。
+const applyThinkingSuffixCredentials = (credentials: Record<string, unknown>) => {
+  const rules = buildThinkingSuffixObject(modelMappings.value)
+  if (rules) {
+    credentials.thinking_suffix = rules
+  } else {
+    delete credentials.thinking_suffix
+  }
+}
+
 const openAICompactModelMappings = ref<ModelMapping[]>([])
 const modelRestrictionMode = ref<'whitelist' | 'mapping'>('whitelist')
 const allowedModels = ref<string[]>([])
@@ -6302,6 +6318,7 @@ const handleSubmit = async () => {
     )
     if (modelMapping) {
       credentials.model_mapping = modelMapping
+    applyThinkingSuffixCredentials(credentials)
     }
 
     // Pool mode
@@ -6486,6 +6503,7 @@ const handleSubmit = async () => {
     const modelMapping = buildModelMappingObject(modelRestrictionMode.value, allowedModels.value, modelMappings.value)
     if (modelMapping) {
       credentials.model_mapping = modelMapping
+    applyThinkingSuffixCredentials(credentials)
     }
   }
   if (form.platform === 'openai') {
@@ -6654,6 +6672,7 @@ const createAccountAndFinish = async (
     const modelMapping = buildModelMappingObject(modelRestrictionMode.value, allowedModels.value, modelMappings.value)
     if (modelMapping) {
       credentials.model_mapping = modelMapping
+    applyThinkingSuffixCredentials(credentials)
     } else {
       delete credentials.model_mapping
     }
@@ -6721,6 +6740,7 @@ const handleGrokValidateRT = async (refreshTokenInput: string) => {
         const modelMapping = buildModelMappingObject(modelRestrictionMode.value, allowedModels.value, modelMappings.value)
         if (modelMapping) {
           credentials.model_mapping = modelMapping
+    applyThinkingSuffixCredentials(credentials)
         }
         if (!applyTempUnschedConfig(credentials)) {
           return
@@ -6788,6 +6808,7 @@ const handleGrokImportSSO = async (ssoInput: string) => {
   const modelMapping = buildModelMappingObject(modelRestrictionMode.value, allowedModels.value, modelMappings.value)
   if (modelMapping) {
     credentials.model_mapping = modelMapping
+    applyThinkingSuffixCredentials(credentials)
   }
   if (!applyTempUnschedConfig(credentials)) {
     grokOAuth.loading.value = false
@@ -6898,6 +6919,7 @@ const handleGrokAuthorizePassword = async (emailPasswordInput: string) => {
         )
         if (modelMapping) {
           credentials.model_mapping = modelMapping
+    applyThinkingSuffixCredentials(credentials)
         }
         if (!applyTempUnschedConfig(credentials)) {
           return
@@ -6987,6 +7009,7 @@ const handleOpenAIExchange = async (authCode: string) => {
       const modelMapping = buildModelMappingObject(modelRestrictionMode.value, allowedModels.value, modelMappings.value)
       if (modelMapping) {
         credentials.model_mapping = modelMapping
+    applyThinkingSuffixCredentials(credentials)
       }
     }
     if (shouldCreateOpenAI) {
@@ -7041,6 +7064,7 @@ const buildOpenAICodexImportCredentialExtras = (): Record<string, unknown> | nul
     const modelMapping = buildModelMappingObject(modelRestrictionMode.value, allowedModels.value, modelMappings.value)
     if (modelMapping) {
       credentials.model_mapping = modelMapping
+    applyThinkingSuffixCredentials(credentials)
     }
   }
 
@@ -7269,6 +7293,7 @@ const handleOpenAIBatchRT = async (refreshTokenInput: string, clientId?: string)
           const modelMapping = buildModelMappingObject(modelRestrictionMode.value, allowedModels.value, modelMappings.value)
           if (modelMapping) {
             credentials.model_mapping = modelMapping
+    applyThinkingSuffixCredentials(credentials)
           }
         }
         if (shouldCreateOpenAI) {

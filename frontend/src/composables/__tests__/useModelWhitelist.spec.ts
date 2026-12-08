@@ -4,7 +4,7 @@ vi.mock('@/api/admin/accounts', () => ({
   getAntigravityDefaultModelMapping: vi.fn()
 }))
 
-import { buildModelMappingObject, claudeModels, getModelsByPlatform, getPresetMappingsByPlatform, splitModelMappingObject } from '../useModelWhitelist'
+import { applyThinkingSuffixRules, buildModelMappingObject, buildThinkingSuffixObject, claudeModels, getModelsByPlatform, getPresetMappingsByPlatform, splitModelMappingObject } from '../useModelWhitelist'
 import { BUILTIN_PLATFORM_CATALOG, resetPlatformCatalog, setPlatformCatalog } from '@/constants/platformCatalog'
 
 describe('useModelWhitelist', () => {
@@ -353,5 +353,37 @@ describe('useModelWhitelist', () => {
       allowedModels: ['gpt-5.4'],
       modelMappings: [{ from: 'gpt-latest', to: 'gpt-5.4' }]
     })
+  })
+
+  it('思考强度后缀：开关序列化成 thinking_suffix，未开启则不产出', () => {
+    expect(buildThinkingSuffixObject([
+      { from: 'gemini-4-argon', to: '[官逆]gemini-4-argon', thinkingSuffix: true, thinkingLevel: 'medium' },
+      { from: 'gemini-4-neon', to: 'gemini-4-neon' }
+    ])).toEqual({ 'gemini-4-argon': { enabled: true, default_level: 'medium' } })
+    expect(buildThinkingSuffixObject([{ from: 'gemini-4-neon', to: 'gemini-4-neon' }])).toBeNull()
+  })
+
+  it('思考强度后缀：重新打开时把规则写回映射行', () => {
+    const mappings = [
+      { from: 'gemini-4-argon', to: '[官逆]gemini-4-argon' },
+      { from: 'gemini-4-neon', to: 'gemini-4-neon' }
+    ]
+    applyThinkingSuffixRules(mappings, {
+      'gemini-4-argon': { enabled: true, default_level: 'low' },
+      'gemini-4-neon': false
+    })
+    expect(mappings[0]?.thinkingSuffix).toBe(true)
+    expect(mappings[0]?.thinkingLevel).toBe('low')
+    expect(mappings[1]?.thinkingSuffix).toBeUndefined()
+  })
+
+  it('思考强度后缀：兼容 bool 与档位字符串写法', () => {
+    const mappings = [
+      { from: 'a', to: 'a' },
+      { from: 'b', to: 'b' }
+    ]
+    applyThinkingSuffixRules(mappings, { a: true, b: 'minimal' })
+    expect(mappings[0]?.thinkingLevel).toBe('high')
+    expect(mappings[1]?.thinkingLevel).toBe('low')
   })
 })

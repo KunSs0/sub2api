@@ -880,6 +880,15 @@ export default {
       modelRestriction: 'Model Restriction (Optional)',
       modelWhitelist: 'Model Whitelist',
       modelMapping: 'Model Mapping',
+      thinkingSuffix: {
+        title: 'Thinking-effort suffix',
+        hint: 'When enabled, -low/-medium/-high is appended to the upstream model name based on the requested thinking effort; the default level is used when the request specifies none. Only checked models are affected.',
+        enable: 'Append',
+        defaultLevel: 'Default level',
+        levelLow: 'low',
+        levelMedium: 'medium',
+        levelHigh: 'high'
+      },
       fromModel: 'Request model',
       toModel: 'Target model',
       selectAllowedModels: 'Select allowed models. Leave empty to support all models.',
