@@ -2458,12 +2458,15 @@ func (s *AccountTestService) testGeminiAccountConnection(c *gin.Context, account
 
 	// For static upstream credentials with model mapping, map the model
 	if account.Type == AccountTypeAPIKey || account.Type == AccountTypeServiceAccount {
+		requestedTestModel := testModelID
 		mapping := account.GetModelMapping()
 		if len(mapping) > 0 {
 			if mappedModel, exists := mapping[testModelID]; exists {
 				testModelID = mappedModel
 			}
 		}
+		// 与转发链路一致：账号为该模型打开了思考强度后缀时，测试请求同样走默认档位拼接。
+		testModelID = applyThinkingSuffixToModel(account, requestedTestModel, testModelID, "")
 	}
 
 	// Set SSE headers
