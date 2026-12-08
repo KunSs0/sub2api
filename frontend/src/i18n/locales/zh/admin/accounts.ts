@@ -1000,6 +1000,7 @@ export default {
       modelWhitelist: '模型白名单',
       modelMapping: '模型映射',
       thinkingSuffix: {
+        inlineLabel: '强度',
         title: '思考强度后缀',
         hint: '打开后，按请求的思考强度在上游模型名末尾拼接 -low/-medium/-high；请求未指定强度时用默认档位。只对勾选的模型生效。',
         enable: '拼接',

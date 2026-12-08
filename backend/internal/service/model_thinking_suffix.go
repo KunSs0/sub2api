@@ -2,6 +2,7 @@ package service
 
 import (
 	"encoding/json"
+	"sort"
 	"strings"
 
 	"github.com/tidwall/gjson"
@@ -14,10 +15,12 @@ import (
 // 强度，把 -low/-medium/-high 拼到映射后的上游模型名末尾；请求没写强度时用配置的默认
 // 档位兜底。没有打开开关的模型完全不受影响，与平台、模型名无关。
 //
-// 配置形态（键是请求里的公开模型名，与 model_mapping 的 from 对应）：
+// 配置形态（键是请求里的公开模型名，与 model_mapping 的 from 对应；也可以直接写映射后的
+// 上游目标名，两条口径都支持——后缀永远拼在值上）：
 //
 //	"thinking_suffix": {
 //	  "gemini-4-argon": { "enabled": true, "default_level": "high" },
+//	  "[官逆]gemini-4-argon": true,
 //	  "gpt-6.2-sol": true
 //	}
 //
@@ -52,13 +55,19 @@ func normalizeThinkingLevel(raw string) string {
 	return ""
 }
 
+// thinkingSuffixRules 返回账号的拼接规则表（键是公开模型名或上游模型名）。
+func (a *Account) thinkingSuffixRules() map[string]any {
+	if a == nil {
+		return nil
+	}
+	raw, _ := a.Credentials["thinking_suffix"].(map[string]any)
+	return raw
+}
+
 // thinkingSuffixRule 读取账号为某个公开模型配置的拼接规则。
 func (a *Account) thinkingSuffixRule(requestedModel string) (thinkingSuffixRule, bool) {
-	if a == nil {
-		return thinkingSuffixRule{}, false
-	}
-	raw, ok := a.Credentials["thinking_suffix"].(map[string]any)
-	if !ok || len(raw) == 0 {
+	raw := a.thinkingSuffixRules()
+	if len(raw) == 0 {
 		return thinkingSuffixRule{}, false
 	}
 	model := strings.TrimSpace(requestedModel)
@@ -71,6 +80,42 @@ func (a *Account) thinkingSuffixRule(requestedModel string) (thinkingSuffixRule,
 	if !exists {
 		return thinkingSuffixRule{}, false
 	}
+	return parseThinkingSuffixRule(entry)
+}
+
+// thinkingSuffixRuleByMappedValue 按 model_mapping 的 value 反查规则：请求里直接用上游
+// 目标名（如 [官逆]gemini-4-argon）时，也能命中配置在公开名上的开关。
+func (a *Account) thinkingSuffixRuleByMappedValue(model string) (thinkingSuffixRule, bool) {
+	raw := a.thinkingSuffixRules()
+	if len(raw) == 0 {
+		return thinkingSuffixRule{}, false
+	}
+	model = strings.TrimSpace(strings.TrimPrefix(model, "models/"))
+	if model == "" {
+		return thinkingSuffixRule{}, false
+	}
+	mapping := a.GetModelMapping()
+	if len(mapping) == 0 {
+		return thinkingSuffixRule{}, false
+	}
+	keys := make([]string, 0, len(raw))
+	for key := range raw {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		if strings.TrimSpace(strings.TrimPrefix(mapping[key], "models/")) != model {
+			continue
+		}
+		if rule, ok := parseThinkingSuffixRule(raw[key]); ok {
+			return rule, true
+		}
+	}
+	return thinkingSuffixRule{}, false
+}
+
+// parseThinkingSuffixRule 解析单条规则：bool、档位字符串或 { enabled, default_level }。
+func parseThinkingSuffixRule(entry any) (thinkingSuffixRule, bool) {
 	rule := thinkingSuffixRule{DefaultLevel: thinkingLevelHigh}
 	switch value := entry.(type) {
 	case bool:
@@ -176,11 +221,24 @@ func thinkingLevelFromGeminiBody(body []byte) string {
 
 // applyThinkingSuffixToModel 在账号为 requestedModel 打开开关时，把思考档位后缀拼到
 // 映射后的上游模型名末尾。level 为空时用配置的默认档位；上游名已带档位后缀时不重复拼接。
+//
+// 规则查找先按请求模型名（与 model_mapping 的 from 对应），未命中时再按映射后的上游名
+// 匹配——这样渠道映射改写过公开名、或多条公开名共用同一个上游目标时，把开关配在
+// 目标模型（value）上同样生效。后缀始终拼在 value 上，不会改变 key。
 func applyThinkingSuffixToModel(account *Account, requestedModel, mappedModel, level string) string {
 	if account == nil || strings.TrimSpace(mappedModel) == "" {
 		return mappedModel
 	}
 	rule, ok := account.thinkingSuffixRule(requestedModel)
+	if !ok {
+		rule, ok = account.thinkingSuffixRule(mappedModel)
+	}
+	if !ok {
+		rule, ok = account.thinkingSuffixRuleByMappedValue(requestedModel)
+	}
+	if !ok {
+		rule, ok = account.thinkingSuffixRuleByMappedValue(mappedModel)
+	}
 	if !ok {
 		return mappedModel
 	}

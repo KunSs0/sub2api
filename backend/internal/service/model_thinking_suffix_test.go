@@ -87,6 +87,30 @@ func TestApplyThinkingSuffixToModel(t *testing.T) {
 		require.Equal(t, "[官逆]gemini-4-argon-high", got)
 	})
 
+	t.Run("rule keyed by upstream value also applies", func(t *testing.T) {
+		account := newThinkingSuffixTestAccount(mapping, map[string]any{"[官逆]gemini-4-argon": true})
+		got := applyThinkingSuffixToModel(account, "gemini-4-argon", "[官逆]gemini-4-argon", "low")
+		require.Equal(t, "[官逆]gemini-4-argon-low", got)
+	})
+
+	t.Run("key rule wins over value rule", func(t *testing.T) {
+		account := newThinkingSuffixTestAccount(mapping, map[string]any{
+			"gemini-4-argon":      map[string]any{"enabled": true, "default_level": "medium"},
+			"[官逆]gemini-4-argon": true,
+		})
+		got := applyThinkingSuffixToModel(account, "gemini-4-argon", "[官逆]gemini-4-argon", "")
+		require.Equal(t, "[官逆]gemini-4-argon-medium", got)
+	})
+
+	t.Run("request by mapped value uses public-name rule", func(t *testing.T) {
+		account := newThinkingSuffixTestAccount(
+			map[string]any{"gemini-4-argon": "[官逆]gemini-4-argon"},
+			map[string]any{"gemini-4-argon": map[string]any{"enabled": true, "default_level": "high"}},
+		)
+		got := applyThinkingSuffixToModel(account, "[官逆]gemini-4-argon", "[官逆]gemini-4-argon", "")
+		require.Equal(t, "[官逆]gemini-4-argon-high", got)
+	})
+
 	t.Run("models prefix matches rule key", func(t *testing.T) {
 		account := newThinkingSuffixTestAccount(mapping, map[string]any{"gemini-4-argon": true})
 		got := applyThinkingSuffixToModel(account, "models/gemini-4-argon", "[官逆]gemini-4-argon", "low")

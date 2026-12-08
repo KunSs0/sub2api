@@ -881,6 +881,7 @@ export default {
       modelWhitelist: 'Model Whitelist',
       modelMapping: 'Model Mapping',
       thinkingSuffix: {
+        inlineLabel: 'Effort',
         title: 'Thinking-effort suffix',
         hint: 'When enabled, -low/-medium/-high is appended to the upstream model name based on the requested thinking effort; the default level is used when the request specifies none. Only checked models are affected.',
         enable: 'Append',

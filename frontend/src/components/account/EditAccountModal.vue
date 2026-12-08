@@ -528,6 +528,7 @@
                   :class="account.platform === 'grok' ? 'input min-w-0 w-full font-mono text-xs' : 'input flex-1'"
                   :placeholder="t('admin.accounts.actualModel')"
                 />
+                <ThinkingSuffixControl v-if="account.platform !== 'grok'" :mapping="mapping" />
                 <button
                   type="button"
                   @click="removeModelMapping(index)"
@@ -587,7 +588,6 @@
               </div>
             </div>
           </template>
-          <ThinkingSuffixPanel :mappings="modelMappings" />
         </div>
 
         <!-- Pool Mode Section -->
@@ -1111,6 +1111,7 @@
                   :class="account.platform === 'grok' ? 'input min-w-0 w-full font-mono text-xs' : 'input flex-1'"
                   :placeholder="t('admin.accounts.actualModel')"
                 />
+                <ThinkingSuffixControl v-if="account.platform !== 'grok'" :mapping="mapping" />
                 <button
                   type="button"
                   @click="removeModelMapping(index)"
@@ -1157,7 +1158,6 @@
             </div>
           </div>
         </template>
-        <ThinkingSuffixPanel :mappings="modelMappings" />
       </div>
 
       <!-- Upstream fields (only for upstream type) -->
@@ -1367,6 +1367,7 @@
                   class="input flex-1"
                   :placeholder="t('admin.accounts.actualModel')"
                 />
+                <ThinkingSuffixControl v-if="account.platform !== 'grok'" :mapping="mapping" />
                 <button
                   type="button"
                   @click="removeModelMapping(index)"
@@ -1540,6 +1541,7 @@
               <input v-model="mapping.from" type="text" class="input flex-1" :placeholder="t('admin.accounts.fromModel')" />
               <span class="text-gray-400">→</span>
               <input v-model="mapping.to" type="text" class="input flex-1" :placeholder="t('admin.accounts.toModel')" />
+              <ThinkingSuffixControl :mapping="mapping" />
               <button type="button" @click="modelMappings.splice(index, 1)" class="text-red-500 hover:text-red-700">
                 <Icon name="trash" size="sm" />
               </button>
@@ -3623,7 +3625,7 @@ import {
   applyThinkingSuffixRules,
   buildThinkingSuffixObject
 } from '@/composables/useModelWhitelist'
-import ThinkingSuffixPanel from '@/components/account/ThinkingSuffixPanel.vue'
+import ThinkingSuffixControl from '@/components/account/ThinkingSuffixControl.vue'
 
 interface Props {
   show: boolean
