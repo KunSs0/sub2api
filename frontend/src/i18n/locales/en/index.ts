@@ -7,6 +7,7 @@ import channelMonitorV2 from './channelMonitorV2'
 import batchImage from './batchImage'
 import admin from './admin'
 import misc from './misc'
+import claudePool from './claudePool'
 import checkInMessages from '../../checkIn'
 
 export default {
@@ -19,5 +20,6 @@ export default {
   ...channelMonitorV2,
   ...batchImage,
   admin,
+  ...claudePool,
   ...misc,
 }

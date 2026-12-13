@@ -21,6 +21,8 @@ func TestSubServiceRegistryIsValid(t *testing.T) {
 			require.NotEmpty(t, definition.KeyName)
 		case SubServiceTypeActivity:
 			require.Empty(t, definition.KeyName)
+		case SubServiceTypePool:
+			require.NotEmpty(t, definition.KeyName)
 		default:
 			t.Fatalf("unknown sub service type: %s", definition.Type)
 		}

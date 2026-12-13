@@ -246,3 +246,56 @@ func parsePositiveInt(raw string, fallback, min, max int) int {
 	}
 	return value
 }
+
+// updateClaudePoolConfigRequest 是 Claude 号池子服务的配置提交体。
+// 指针为 nil 表示保持原值；password 为空串同样表示不修改。
+type updateClaudePoolConfigRequest struct {
+	Enabled         *bool   `json:"enabled"`
+	Upstream        *string `json:"upstream"`
+	Email           *string `json:"email"`
+	Password        *string `json:"password"`
+	AccessToken     *string `json:"access_token"`
+	RefreshToken    *string `json:"refresh_token"`
+	ClearTokens     *bool   `json:"clear_tokens"`
+	CacheTTLSeconds *int    `json:"cache_ttl_seconds"`
+	PollSeconds     *int    `json:"poll_seconds"`
+	AllowedUserIDs  []int64 `json:"allowed_user_ids"`
+}
+
+// ClaudePoolConfig 读取 Claude 号池子服务配置。
+// GET /api/v1/admin/sub-services/claude-pool/config
+func (h *SubServiceHandler) ClaudePoolConfig(c *gin.Context) {
+	cfg, err := h.settingService.GetClaudePoolConfig(c.Request.Context())
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, cfg)
+}
+
+// UpdateClaudePoolConfig 保存 Claude 号池子服务配置。
+// PUT /api/v1/admin/sub-services/claude-pool/config
+func (h *SubServiceHandler) UpdateClaudePoolConfig(c *gin.Context) {
+	var req updateClaudePoolConfigRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "Invalid request: "+err.Error())
+		return
+	}
+	cfg, err := h.settingService.UpdateClaudePoolConfig(c.Request.Context(), service.ClaudePoolConfigUpdate{
+		Enabled:         req.Enabled,
+		Upstream:        req.Upstream,
+		Email:           req.Email,
+		Password:        req.Password,
+		AccessToken:     req.AccessToken,
+		RefreshToken:    req.RefreshToken,
+		ClearTokens:     req.ClearTokens,
+		CacheTTLSeconds: req.CacheTTLSeconds,
+		PollSeconds:     req.PollSeconds,
+		AllowedUserIDs:  req.AllowedUserIDs,
+	})
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, cfg)
+}

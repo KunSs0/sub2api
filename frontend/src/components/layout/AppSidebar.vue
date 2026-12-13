@@ -206,6 +206,7 @@ import { sanitizeUrl } from '@/utils/url'
 import { FeatureFlags, makeSidebarFlag } from '@/utils/featureFlags'
 import { resolveSiteBillingMode } from '@/utils/siteBillingMode'
 import { useBatchImageAccess } from '@/composables/useBatchImageAccess'
+import { ensureClaudePoolAccess, useClaudePoolAccess } from '@/composables/useClaudePoolAccess'
 import { useCheckInStore } from '@/stores/checkIn'
 
 interface NavItem {
@@ -255,6 +256,7 @@ const authStore = useAuthStore()
 const onboardingStore = useOnboardingStore()
 const adminSettingsStore = useAdminSettingsStore()
 const { canUseBatchImage, refreshBatchImageAccess } = useBatchImageAccess()
+const claudePoolAccess = useClaudePoolAccess()
 const activity = useCheckInStore()
 const activitiesPath = '/activities'
 const checkInPath = '/activities/check-in'
@@ -730,6 +732,8 @@ const flagMCP = makeSidebarFlag(FeatureFlags.mcp)
 const flagOpsMonitoring = () => adminSettingsStore.opsMonitoringEnabled
 const flagAdminPayment = () => adminSettingsStore.paymentEnabled
 const flagBatchImageAccess = () => canUseBatchImage.value
+// 号池可见性按用户下发，登录后取一次并缓存。
+const flagClaudePool = () => claudePoolAccess.visible.value
 
 // buildSelfNavItems 构造用户自己的导航项（用户端主菜单和管理员的"我的账户"子菜单共享这组声明）。
 // withDashboard=true 时包含仪表盘（用户端），false 时不含（管理员的个人区已经有独立仪表盘入口）。
@@ -753,6 +757,7 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
     { path: '/usage', label: t('nav.usage'), icon: ChartIcon, hideInSimpleMode: true },
     { path: '/available-channels', label: t('nav.availableChannels'), icon: ChannelIcon, hideInSimpleMode: true, featureFlag: flagAvailableChannels },
     { path: '/monitor', label: t('nav.channelStatus'), icon: SignalIcon, featureFlag: flagChannelMonitor },
+    { path: '/claude-pool', label: t('claudePool.title'), icon: SignalIcon, featureFlag: flagClaudePool },
     { path: '/subscriptions', label: t('nav.mySubscriptions'), icon: CreditCardIcon, hideInSimpleMode: true, featureFlag: flagSubscription },
     { path: '/purchase', label: purchaseNavLabel.value, icon: RechargeSubscriptionIcon, hideInSimpleMode: true, featureFlag: flagPayment },
     { path: '/orders', label: t('nav.myOrders'), icon: OrderListIcon, hideInSimpleMode: true, featureFlag: flagPayment },
@@ -969,6 +974,17 @@ if (
   isDark.value = true
   document.documentElement.classList.add('dark')
 }
+
+// 号池入口的可见性由后台按用户下发的白名单决定。
+watch(
+  () => authStore.isAuthenticated,
+  (authenticated) => {
+    if (authenticated) {
+      void ensureClaudePoolAccess()
+    }
+  },
+  { immediate: true }
+)
 
 // Fetch admin settings (for feature-gated nav items like Ops).
 watch(

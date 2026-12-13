@@ -14,7 +14,9 @@ import (
 const (
 	SubServiceTypeKey      = "key"
 	SubServiceTypeActivity = "activity"
+	SubServiceTypePool     = "pool"
 	CheckInSubServiceID    = "check-in"
+	ClaudePoolSubServiceID = "claude-pool"
 )
 
 // SubService is a built-in service with a type-specific configuration surface.
@@ -60,6 +62,14 @@ var subServiceRegistry = []SubServiceDefinition{
 		Description: "管理周签到、固定奖励和消费激励",
 		SortOrder:   20,
 	},
+	{
+		ID:          ClaudePoolSubServiceID,
+		Type:        SubServiceTypePool,
+		DisplayName: "Claude 号池",
+		Description: "监控号池的可调度账号与窗口用量，可指定可见用户",
+		KeyName:     ClaudePoolSubServiceID,
+		SortOrder:   30,
+	},
 }
 
 var (
@@ -71,11 +81,61 @@ var (
 )
 
 // subServiceConfig 是管理端可写的子服务配置（settings.sub_services 中的一条）。
+//
+// Claude 号池（pool 类型）在这一条上额外保存上游地址、账号密码、缓存/轮询参数
+// 与可见用户白名单；密码只留在服务端，读取时用 HasPassword 掩码。
 type subServiceConfig struct {
 	ID      string `json:"id"`
 	GroupID *int64 `json:"group_id"`
 	Enabled *bool  `json:"enabled"`
+
+	ClaudePoolUpstream        string  `json:"claude_pool_upstream,omitempty"`
+	ClaudePoolEmail           string  `json:"claude_pool_email,omitempty"`
+	ClaudePoolPassword        string  `json:"claude_pool_password,omitempty"`
+	ClaudePoolCacheTTLSeconds int     `json:"claude_pool_cache_ttl_seconds,omitempty"`
+	ClaudePoolPollSeconds     int     `json:"claude_pool_poll_seconds,omitempty"`
+	ClaudePoolAllowedUserIDs  []int64 `json:"claude_pool_allowed_user_ids,omitempty"`
+	ClaudePoolAccessToken     string  `json:"claude_pool_access_token,omitempty"`
+	ClaudePoolRefreshToken    string  `json:"claude_pool_refresh_token,omitempty"`
 }
+
+// ClaudePoolConfig 是 Claude 号池子服务对外的配置视图（不含明文密码）。
+type ClaudePoolConfig struct {
+	Enabled         bool    `json:"enabled"`
+	Upstream        string  `json:"upstream"`
+	Email           string  `json:"email"`
+	HasPassword     bool    `json:"has_password"`
+	HasAccessToken  bool    `json:"has_access_token"`
+	HasRefreshToken bool    `json:"has_refresh_token"`
+	CacheTTLSeconds int     `json:"cache_ttl_seconds"`
+	PollSeconds     int     `json:"poll_seconds"`
+	AllowedUserIDs  []int64 `json:"allowed_user_ids"`
+}
+
+// ClaudePoolConfigUpdate 是管理端提交的配置；指针字段为 nil 表示保持原值，
+// Password 为空字符串同样表示不修改。
+type ClaudePoolConfigUpdate struct {
+	Enabled         *bool   `json:"enabled"`
+	Upstream        *string `json:"upstream"`
+	Email           *string `json:"email"`
+	Password        *string `json:"password"`
+	AccessToken     *string `json:"access_token"`
+	RefreshToken    *string `json:"refresh_token"`
+	ClearTokens     *bool   `json:"clear_tokens"`
+	CacheTTLSeconds *int    `json:"cache_ttl_seconds"`
+	PollSeconds     *int    `json:"poll_seconds"`
+	AllowedUserIDs  []int64 `json:"allowed_user_ids"`
+}
+
+const (
+	claudePoolDefaultCacheTTLSeconds = 30
+	claudePoolDefaultPollSeconds     = 60
+	claudePoolMinCacheTTLSeconds     = 5
+	claudePoolMaxCacheTTLSeconds     = 3600
+	claudePoolMinPollSeconds         = 15
+	claudePoolMaxPollSeconds         = 3600
+	claudePoolMaxAllowedUsers        = 500
+)
 
 // SubServiceRegistry 返回预置子服务定义（副本）。
 func SubServiceRegistry() []SubServiceDefinition {
@@ -149,6 +209,9 @@ func resolveSubService(definition SubServiceDefinition, cfg subServiceConfig) Su
 	}
 	if item.IsKeyService() {
 		item.GroupID = cfg.GroupID
+		item.Enabled = cfg.Enabled == nil || *cfg.Enabled
+	}
+	if item.Type == SubServiceTypePool {
 		item.Enabled = cfg.Enabled == nil || *cfg.Enabled
 	}
 	return item

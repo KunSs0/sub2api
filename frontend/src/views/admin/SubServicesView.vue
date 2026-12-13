@@ -31,11 +31,14 @@
           <tbody class="divide-y divide-gray-100 dark:divide-dark-700">
             <tr v-for="item in services" :key="item.id">
               <th scope="row" class="px-4 py-3 font-semibold">{{ item.type === 'activity' ? t('checkIn.title') : item.display_name }} <span class="ml-1 font-mono text-xs font-normal text-gray-500 dark:text-gray-400">{{ item.id }}</span></th>
-              <td class="px-4 py-3">{{ t(item.type === 'activity' ? 'checkIn.activityService' : 'checkIn.keyService') }}</td>
+              <td class="px-4 py-3">{{ t(item.type === 'activity' ? 'checkIn.activityService' : (item.type === 'pool' ? 'claudePool.admin.serviceType' : 'checkIn.keyService')) }}</td>
               <td class="px-4 py-3"><span class="rounded px-2 py-0.5 text-xs" :class="item.enabled ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-gray-100 text-gray-500 dark:bg-dark-700 dark:text-gray-400'">{{ t(item.enabled ? 'common.enabled' : 'common.disabled') }}</span></td>
               <td class="px-4 py-3">
                 <div v-if="item.type === 'activity'" class="flex gap-2">
                   <RouterLink v-for="tab in ['config', 'simulate', 'rewards']" :key="tab" :to="{ path: '/admin/sub-services/check-in', query: tab === 'config' ? {} : { tab } }" class="btn btn-secondary btn-sm">{{ t(`checkIn.${tab}`) }}</RouterLink>
+                </div>
+                <div v-else-if="item.type === 'pool'" class="flex gap-2">
+                  <button class="btn btn-secondary btn-sm" :aria-expanded="poolOpen" @click="openPoolConfig">{{ t('claudePool.admin.config') }}</button>
                 </div>
                 <div v-else class="flex gap-2">
                   <button class="btn btn-secondary btn-sm" :aria-expanded="configId === item.id" @click="configId = configId === item.id ? '' : item.id">{{ t('checkIn.config') }}</button>
@@ -80,6 +83,104 @@
 
         <div v-if="!item.group_id" class="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300">
           {{ t('admin.subServices.noGroup') }}
+        </div>
+      </div>
+
+      <!-- Claude 号池配置 -->
+      <div v-if="poolService && poolOpen" class="card p-6">
+        <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{{ t('claudePool.admin.config') }}</h2>
+        <p v-if="poolService.description" class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ poolService.description }}</p>
+
+        <div
+          v-if="poolConfigError"
+          class="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+        >
+          {{ poolConfigError }}
+        </div>
+
+        <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div>
+            <label class="input-label">{{ t('claudePool.admin.upstream') }}</label>
+            <input v-model="poolForm.upstream" class="input" :placeholder="t('claudePool.admin.upstreamPlaceholder')" />
+            <p class="input-hint">{{ t('claudePool.admin.upstreamHint') }}</p>
+          </div>
+          <div>
+            <label class="input-label">{{ t('claudePool.admin.email') }}</label>
+            <input v-model="poolForm.email" class="input" autocomplete="off" />
+          </div>
+          <div>
+            <label class="input-label">{{ t('claudePool.admin.password') }}</label>
+            <input
+              v-model="poolForm.password"
+              type="password"
+              class="input"
+              autocomplete="new-password"
+              :placeholder="t('claudePool.admin.passwordPlaceholder')"
+            />
+            <p class="input-hint">{{ poolConfig?.has_password ? t('claudePool.admin.passwordSet') : t('claudePool.admin.passwordUnset') }}</p>
+          </div>
+          <div>
+            <label class="input-label">{{ t('claudePool.admin.accessToken') }}</label>
+            <input
+              v-model="poolForm.access_token"
+              type="password"
+              class="input"
+              autocomplete="new-password"
+              :placeholder="t('claudePool.admin.tokenPlaceholder')"
+            />
+            <p class="input-hint">
+              {{ poolConfig?.has_access_token ? t('claudePool.admin.accessTokenSet') : t('claudePool.admin.accessTokenUnset') }}
+            </p>
+          </div>
+          <div>
+            <label class="input-label">{{ t('claudePool.admin.refreshToken') }}</label>
+            <input
+              v-model="poolForm.refresh_token"
+              type="password"
+              class="input"
+              autocomplete="new-password"
+              :placeholder="t('claudePool.admin.tokenPlaceholder')"
+            />
+            <p class="input-hint">
+              {{ poolConfig?.has_refresh_token ? t('claudePool.admin.refreshTokenSet') : t('claudePool.admin.refreshTokenUnset') }}
+            </p>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="input-label">{{ t('claudePool.admin.cacheTtl') }}</label>
+              <input v-model.number="poolForm.cache_ttl_seconds" type="number" min="5" max="3600" class="input" />
+            </div>
+            <div>
+              <label class="input-label">{{ t('claudePool.admin.pollSeconds') }}</label>
+              <input v-model.number="poolForm.poll_seconds" type="number" min="15" max="3600" class="input" />
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <label class="input-label">{{ t('claudePool.admin.allowedUsers') }}</label>
+          <OpenAIFastPolicyUserSelector v-model="poolForm.allowed_user_ids" />
+          <p class="input-hint">{{ t('claudePool.admin.allowedUsersHint') }}</p>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+            <input v-model="poolForm.enabled" type="checkbox" class="h-4 w-4" />
+            {{ t('claudePool.admin.enabled') }}
+          </label>
+          <div class="flex items-center gap-2">
+            <button
+              v-if="poolConfig?.has_access_token || poolConfig?.has_refresh_token"
+              class="btn btn-secondary"
+              :disabled="poolSaving"
+              @click="clearPoolTokens"
+            >
+              {{ t('claudePool.admin.clearTokens') }}
+            </button>
+            <button class="btn btn-primary" :disabled="poolSaving" @click="savePoolConfig">
+              {{ poolSaving ? t('claudePool.admin.saving') : t('claudePool.admin.save') }}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -180,12 +281,17 @@ import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import { getAll as getAllGroups } from '@/api/admin/groups'
+import OpenAIFastPolicyUserSelector from '@/views/admin/settings/OpenAIFastPolicyUserSelector.vue'
 import {
+  getClaudePoolConfig,
   listSubServiceKeys,
   listSubServices,
   migrateSubServiceKeys,
+  updateClaudePoolConfig,
   updateSubService,
+  type ClaudePoolAdminConfig,
   type KeySubService,
+  type PoolSubService,
   type SubService,
   type SubServiceKeyItem,
 } from '@/api/admin/subServices'
@@ -201,12 +307,29 @@ interface Draft {
 
 const services = ref<SubService[]>([])
 const configId = ref('')
-const configuredServices = computed(() => services.value.filter((item): item is KeySubService => item.type !== 'activity' && item.id === configId.value))
+const configuredServices = computed(() => services.value.filter((item): item is KeySubService => item.type !== 'activity' && item.type !== 'pool' && item.id === configId.value))
 const groups = ref<Array<{ id: number; name: string }>>([])
 const drafts = reactive<Record<string, Draft>>({})
 const loading = ref(false)
 const error = ref('')
 const savingId = ref('')
+
+const poolService = computed(() => services.value.find((item): item is PoolSubService => item.type === 'pool'))
+const poolOpen = ref(false)
+const poolConfig = ref<ClaudePoolAdminConfig | null>(null)
+const poolSaving = ref(false)
+const poolConfigError = ref('')
+const poolForm = reactive({
+  enabled: true,
+  upstream: '',
+  email: '',
+  password: '',
+  access_token: '',
+  refresh_token: '',
+  cache_ttl_seconds: 30,
+  poll_seconds: 60,
+  allowed_user_ids: [] as number[],
+})
 
 const selected = ref<KeySubService | null>(null)
 const keys = ref<SubServiceKeyItem[]>([])
@@ -254,7 +377,7 @@ async function load() {
       getAllGroups().catch(() => []),
     ])
     for (const item of serviceList) {
-      if (item.type !== 'activity') syncDraft(item)
+      if (item.type !== 'activity' && item.type !== 'pool') syncDraft(item)
     }
     services.value = serviceList
     groups.value = (groupList || []).map((group) => ({ id: group.id, name: group.name }))
@@ -287,6 +410,72 @@ async function save(item: KeySubService) {
     error.value = err?.message || String(err)
   } finally {
     savingId.value = ''
+  }
+}
+
+function applyPoolConfig(config: ClaudePoolAdminConfig) {
+  poolConfig.value = config
+  poolForm.enabled = config.enabled
+  poolForm.upstream = config.upstream || ''
+  poolForm.email = config.email || ''
+  poolForm.password = ''
+  poolForm.access_token = ''
+  poolForm.refresh_token = ''
+  poolForm.cache_ttl_seconds = config.cache_ttl_seconds
+  poolForm.poll_seconds = config.poll_seconds
+  poolForm.allowed_user_ids = Array.isArray(config.allowed_user_ids) ? [...config.allowed_user_ids] : []
+}
+
+async function loadPoolConfig() {
+  poolConfigError.value = ''
+  try {
+    applyPoolConfig(await getClaudePoolConfig())
+  } catch (err: any) {
+    poolConfigError.value = err?.message || String(err)
+  }
+}
+
+async function openPoolConfig() {
+  poolOpen.value = !poolOpen.value
+  if (poolOpen.value) await loadPoolConfig()
+}
+
+async function clearPoolTokens() {
+  poolSaving.value = true
+  poolConfigError.value = ''
+  try {
+    applyPoolConfig(await updateClaudePoolConfig({ clear_tokens: true }))
+  } catch (err: any) {
+    poolConfigError.value = err?.message || String(err)
+  } finally {
+    poolSaving.value = false
+  }
+}
+
+async function savePoolConfig() {
+  poolSaving.value = true
+  poolConfigError.value = ''
+  try {
+    const payload: Parameters<typeof updateClaudePoolConfig>[0] = {
+      enabled: poolForm.enabled,
+      upstream: poolForm.upstream.trim(),
+      email: poolForm.email.trim(),
+      cache_ttl_seconds: Number(poolForm.cache_ttl_seconds) || 30,
+      poll_seconds: Number(poolForm.poll_seconds) || 60,
+      allowed_user_ids: [...poolForm.allowed_user_ids],
+    }
+    if (poolForm.password.trim()) payload.password = poolForm.password
+    if (poolForm.access_token.trim()) payload.access_token = poolForm.access_token.trim()
+    if (poolForm.refresh_token.trim()) payload.refresh_token = poolForm.refresh_token.trim()
+    applyPoolConfig(await updateClaudePoolConfig(payload))
+    const index = services.value.findIndex((service) => service.type === 'pool')
+    if (index >= 0 && services.value[index]) {
+      services.value[index] = { ...services.value[index], enabled: poolForm.enabled }
+    }
+  } catch (err: any) {
+    poolConfigError.value = err?.message || String(err)
+  } finally {
+    poolSaving.value = false
   }
 }
 

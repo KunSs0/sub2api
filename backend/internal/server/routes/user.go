@@ -166,6 +166,15 @@ func RegisterUserRoutes(
 			monitors.GET("/:id/status", h.ChannelMonitor.GetStatus)
 		}
 
+		// Claude 号池（子服务，白名单可见）
+		if claudePool := h.ClaudePool; claudePool != nil {
+			pool := authenticated.Group("/claude-pool")
+			{
+				pool.GET("", claudePool.Snapshot)
+				pool.GET("/access", claudePool.Access)
+			}
+		}
+
 		// V2 passive views require feature on + mode=v2.
 		monitorV2 := authenticated.Group("/channel-monitor-v2")
 		monitorV2.Use(panelRateLimiter.Heavy())

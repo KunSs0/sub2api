@@ -71,6 +71,7 @@ type Handlers struct {
 	AsyncImage       *AsyncImageHandler
 	BatchImage       *BatchImageHandler
 	SubService       *SubServiceHandler
+	ClaudePool       *ClaudePoolHandler
 	CheckInActivity  *CheckInActivityHandler
 }
 

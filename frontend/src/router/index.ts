@@ -561,6 +561,17 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/claude-pool',
+    name: 'ClaudePool',
+    component: () => import('@/views/user/ClaudePoolView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: false,
+      title: 'Claude Pool',
+      titleKey: 'claudePool.title'
+    }
+  },
+  {
     path: '/admin/subscriptions',
     name: 'AdminSubscriptions',
     component: () => import('@/views/admin/SubscriptionsView.vue'),

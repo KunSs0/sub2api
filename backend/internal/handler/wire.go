@@ -210,6 +210,7 @@ func ProvideHandlers(
 	asyncImageHandler *AsyncImageHandler,
 	batchImageHandler *BatchImageHandler,
 	subServiceHandler *SubServiceHandler,
+	claudePoolHandler *ClaudePoolHandler,
 	checkInActivityHandler *CheckInActivityHandler,
 	_ *service.IdempotencyCoordinator,
 	_ *service.IdempotencyCleanupService,
@@ -239,6 +240,7 @@ func ProvideHandlers(
 		AsyncImage:       asyncImageHandler,
 		BatchImage:       batchImageHandler,
 		SubService:       subServiceHandler,
+		ClaudePool:       claudePoolHandler,
 		CheckInActivity:  checkInActivityHandler,
 	}
 }
@@ -268,6 +270,7 @@ var ProviderSet = wire.NewSet(
 	NewAsyncImageHandler,
 	ProvideBatchImageHandler,
 	NewSubServiceHandler,
+	NewClaudePoolHandler,
 	NewCheckInActivityHandler,
 
 	// Admin handlers

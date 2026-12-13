@@ -24,7 +24,11 @@ export interface ActivitySubService extends SubServiceBase {
   type: 'activity'
 }
 
-export type SubService = KeySubService | ActivitySubService
+export interface PoolSubService extends SubServiceBase {
+  type: 'pool'
+}
+
+export type SubService = KeySubService | ActivitySubService | PoolSubService
 
 export interface SubServiceKeyItem {
   id: number
@@ -103,5 +107,47 @@ export async function migrateSubServiceKeys(id: string, groupId: number): Promis
     `/admin/sub-services/${encodeURIComponent(id)}/migrate`,
     { group_id: groupId },
   )
+  return data
+}
+
+/** Claude 号池子服务配置（密码只以 has_password 形式回显）。 */
+export interface ClaudePoolAdminConfig {
+  enabled: boolean
+  upstream: string
+  email: string
+  has_password: boolean
+  has_access_token: boolean
+  has_refresh_token: boolean
+  cache_ttl_seconds: number
+  poll_seconds: number
+  allowed_user_ids: number[]
+}
+
+export interface ClaudePoolAdminConfigUpdate {
+  enabled?: boolean
+  upstream?: string
+  email?: string
+  password?: string
+  access_token?: string
+  refresh_token?: string
+  clear_tokens?: boolean
+  cache_ttl_seconds?: number
+  poll_seconds?: number
+  allowed_user_ids?: number[]
+}
+
+const CLAUDE_POOL_CONFIG_PATH = '/admin/sub-services/claude-pool/config'
+
+/** 读取 Claude 号池配置。 */
+export async function getClaudePoolConfig(): Promise<ClaudePoolAdminConfig> {
+  const { data } = await apiClient.get<ClaudePoolAdminConfig>(CLAUDE_POOL_CONFIG_PATH)
+  return data
+}
+
+/** 保存 Claude 号池配置（password 留空表示不修改）。 */
+export async function updateClaudePoolConfig(
+  payload: ClaudePoolAdminConfigUpdate,
+): Promise<ClaudePoolAdminConfig> {
+  const { data } = await apiClient.put<ClaudePoolAdminConfig>(CLAUDE_POOL_CONFIG_PATH, payload)
   return data
 }

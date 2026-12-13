@@ -343,6 +343,11 @@ func registerSubServiceRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 		subServices.PUT("/:id", h.Admin.SubService.Update)
 		subServices.GET("/:id/keys", h.Admin.SubService.ListKeys)
 		subServices.POST("/:id/migrate", h.Admin.SubService.Migrate)
+		{
+			pool := subServices.Group("/" + service.ClaudePoolSubServiceID)
+			pool.GET("/config", h.Admin.SubService.ClaudePoolConfig)
+			pool.PUT("/config", h.Admin.SubService.UpdateClaudePoolConfig)
+		}
 		if activity := h.CheckInActivity; activity != nil {
 			checkIn := subServices.Group("/" + service.CheckInSubServiceID)
 			checkIn.GET("/config", activity.GetConfig)
